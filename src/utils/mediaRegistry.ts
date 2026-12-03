@@ -49,6 +49,20 @@ export function findCertificateAsset(): CertificateAsset | null {
   return null;
 }
 
+export function findSafeCertificatePreview(): string | null {
+  for (const name of [
+    'certificate_preview.webp',
+    'certificate_preview.jpg',
+    'certificate_preview.jpeg',
+    'certificate_preview.png',
+  ]) {
+    if (imageSet.has(name)) {
+      return resolveAssetUrl(`/images/${name}`);
+    }
+  }
+  return null;
+}
+
 export function findAvailableCertificate(): string | null {
   return findCertificateAsset()?.url ?? null;
 }

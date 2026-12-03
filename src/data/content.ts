@@ -701,6 +701,7 @@ export const FINALE_LETTER = {
   signature: 'С бесконечной любовью и нежностью',
   ticketTitle: 'Золотой билет · Мариинский театр',
   ticketSubtitle: 'Подарочный сертификат в Мариинский театр • С открытой датой',
+  ticketNominal: '10 500 ₽',
   ticketFromTitle: 'Общий семейный подарок',
   ticketFromLine:
     'С любовью и нежностью — от твоих детей и твоей мамы Нади',

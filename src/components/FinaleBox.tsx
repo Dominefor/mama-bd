@@ -21,7 +21,10 @@ import {
   decryptCertificateBytes,
   type DecryptedCertificate,
 } from '../utils/certificateVault';
-import {findCertificateAsset} from '../utils/mediaRegistry';
+import {
+  findCertificateAsset,
+  findSafeCertificatePreview,
+} from '../utils/mediaRegistry';
 import {PdfPreview} from './PdfPreview';
 import {SmartImage} from './SmartImage';
 
@@ -73,6 +76,7 @@ export function FinaleBox({
   const openedInitiallyRef = useRef(curtainOpened);
 
   const certificateAsset = findCertificateAsset();
+  const safePreviewUrl = findSafeCertificatePreview();
 
   useEffect(() => {
     if (!decryptedCert || decryptedCert.kind !== 'image') {
@@ -654,64 +658,102 @@ export function FinaleBox({
 
             {/* Certificate Preview / Vault Unlock / Inline PDF */}
             {certificateAsset?.kind === 'encrypted' && !decryptedCert ? (
-              <form
-                onSubmit={handleUnlockVault}
-                className="mt-3 space-y-3 rounded-xl border border-[#C9A86A]/45 bg-[#0B101B]/70 p-4"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C9A86A]/45 bg-[#C9A86A]/15 text-[#C9A86A]">
-                    <Lock className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-[#F3EDE2]">
-                      Сертификат защищён семейным кодом
-                    </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#F3EDE2]/75">
-                      Чтобы штрихкод и номер карты видели только свои, введи
-                      секретный код доступа.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="relative">
-                  <input
-                    type={showPassphrase ? 'text' : 'password'}
-                    value={passphrase}
-                    onChange={(e) => {
-                      setPassphrase(e.target.value);
-                      setUnlockError(null);
-                    }}
-                    placeholder="Введи секретный код"
-                    aria-label="Секретный код сертификата"
-                    className="min-h-[46px] w-full rounded-xl border border-[#C9A86A]/40 bg-[#101829] pr-11 pl-3.5 text-sm text-[#F3EDE2] placeholder:text-[#F3EDE2]/40 focus:border-[#C9A86A] focus:outline-none"
-                  />
+              <div className="mt-3 space-y-3">
+                {safePreviewUrl ? (
                   <button
                     type="button"
-                    onClick={() => setShowPassphrase((v) => !v)}
-                    aria-label={showPassphrase ? 'Скрыть код' : 'Показать код'}
-                    className="absolute top-1/2 right-1 flex min-h-[40px] min-w-[40px] -translate-y-1/2 items-center justify-center text-[#C9A86A]/80 hover:text-[#C9A86A]"
+                    onClick={() => setZoomOpen(true)}
+                    className="group relative block w-full overflow-hidden rounded-xl border border-[#C9A86A]/50"
                   >
-                    {showPassphrase ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    <img
+                      src={safePreviewUrl}
+                      alt="Подарочная карта Мариинского театра номиналом 10 500 рублей"
+                      referrerPolicy="no-referrer"
+                      className="h-auto w-full object-cover"
+                    />
+                    <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-[#0B101B]/85 px-3 py-1.5 text-xs text-[#C9A86A]">
+                      <ZoomIn className="h-3.5 w-3.5" />
+                      Приблизить
+                    </span>
                   </button>
-                </div>
-
-                {unlockError && (
-                  <p className="text-xs text-[#F28B9C]">{unlockError}</p>
+                ) : (
+                  <div className="rounded-xl border border-[#C9A86A]/50 bg-gradient-to-b from-[#172033] via-[#111828] to-[#0B101B] p-4 text-center">
+                    <p className="text-[11px] tracking-[0.22em] text-[#C9A86A] uppercase">
+                      Мариинский театр · Подарочная карта
+                    </p>
+                    <div className="my-2.5 flex items-baseline justify-center gap-2">
+                      <span className="text-xs text-[#F3EDE2]/70">Номинал:</span>
+                      <span className="font-serif-display text-3xl font-semibold text-[#C9A86A] tabular-nums">
+                        {FINALE_LETTER.ticketNominal}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[#F3EDE2]/80">
+                      {FINALE_LETTER.ticketNote}
+                    </p>
+                  </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={unlockBusy}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#C9A86A] bg-[#C9A86A] px-4 py-2.5 text-sm font-semibold text-[#0B101B] transition hover:bg-[#D8BA80] disabled:opacity-60"
+                <form
+                  onSubmit={handleUnlockVault}
+                  className="space-y-3 rounded-xl border border-[#C9A86A]/45 bg-[#0B101B]/70 p-4"
                 >
-                  <KeyRound className="h-4 w-4" />
-                  {unlockBusy ? 'Открываем сейф...' : 'Открыть сертификат'}
-                </button>
-              </form>
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C9A86A]/45 bg-[#C9A86A]/15 text-[#C9A86A]">
+                      <Lock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-[#F3EDE2]">
+                        Штрихкод и PDF защищены кодом
+                      </p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#F3EDE2]/75">
+                        Введи секретный семейный код, чтобы открыть код карты,
+                        штрихкод и скачать оригинал сертификата.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <input
+                      type={showPassphrase ? 'text' : 'password'}
+                      value={passphrase}
+                      onChange={(e) => {
+                        setPassphrase(e.target.value);
+                        setUnlockError(null);
+                      }}
+                      placeholder="Введи секретный код"
+                      aria-label="Секретный код сертификата"
+                      className="min-h-[46px] w-full rounded-xl border border-[#C9A86A]/40 bg-[#101829] pr-11 pl-3.5 text-sm text-[#F3EDE2] placeholder:text-[#F3EDE2]/40 focus:border-[#C9A86A] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassphrase((v) => !v)}
+                      aria-label={showPassphrase ? 'Скрыть код' : 'Показать код'}
+                      className="absolute top-1/2 right-1 flex min-h-[40px] min-w-[40px] -translate-y-1/2 items-center justify-center text-[#C9A86A]/80 hover:text-[#C9A86A]"
+                    >
+                      {showPassphrase ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+
+                  {unlockError && (
+                    <p className="text-xs text-[#F28B9C]">{unlockError}</p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={unlockBusy}
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#C9A86A] bg-[#C9A86A] px-4 py-2.5 text-sm font-semibold text-[#0B101B] transition hover:bg-[#D8BA80] disabled:opacity-60"
+                  >
+                    <KeyRound className="h-4 w-4" />
+                    {unlockBusy
+                      ? 'Открываем сейф...'
+                      : 'Открыть оригинал сертификата'}
+                  </button>
+                </form>
+              </div>
             ) : (certificateAsset?.kind === 'encrypted' && decryptedCert?.kind === 'pdf') ||
               certificateAsset?.kind === 'pdf' ? (
               <div className="mt-3 space-y-2.5">
@@ -1000,10 +1042,11 @@ export function FinaleBox({
                 </button>
               </div>
             ) : (certificateAsset?.kind === 'encrypted' && decryptedImageUrl) ||
-              certificateAsset?.kind === 'image' ? (
+              certificateAsset?.kind === 'image' ||
+              safePreviewUrl ? (
               <div className="mt-2 space-y-3">
                 <img
-                  src={decryptedImageUrl ?? certificateAsset.url}
+                  src={decryptedImageUrl ?? safePreviewUrl ?? certificateAsset?.url ?? ''}
                   alt="Подарочный сертификат в Мариинский театр"
                   referrerPolicy="no-referrer"
                   className="h-auto w-full rounded-xl border border-[#C9A86A]/40"
@@ -1011,16 +1054,18 @@ export function FinaleBox({
                 <p className="font-serif-display text-center text-base text-[#C9A86A] italic">
                   {FINALE_LETTER.ticketFromLine}
                 </p>
-                <button
-                  type="button"
-                  onClick={handleDownloadCertificate}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#C9A86A] bg-[#C9A86A] px-4 py-2.5 text-sm font-semibold text-[#0B101B] transition hover:bg-[#D8BA80]"
-                >
-                  <Download className="h-4 w-4" />
-                  {downloadStatus === 'saved'
-                    ? 'Сертификат сохранён'
-                    : 'Скачать сертификат'}
-                </button>
+                {(decryptedImageUrl || certificateAsset?.kind === 'image') && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadCertificate}
+                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-[#C9A86A] bg-[#C9A86A] px-4 py-2.5 text-sm font-semibold text-[#0B101B] transition hover:bg-[#D8BA80]"
+                  >
+                    <Download className="h-4 w-4" />
+                    {downloadStatus === 'saved'
+                      ? 'Сертификат сохранён'
+                      : 'Скачать сертификат'}
+                  </button>
+                )}
               </div>
             ) : (
               <div className="mt-2 rounded-2xl border border-[#C9A86A]/65 bg-gradient-to-br from-[#2D141F] via-[#131A2C] to-[#0B101B] p-6 text-center">
