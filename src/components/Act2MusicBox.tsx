@@ -12,6 +12,7 @@ import {IMAGE_CONFIG, MUSIC_BOX_HOTSPOTS, TRACKS} from '../data/content';
 import type {MusicBoxHotspot} from '../types';
 import {audioEngine} from '../utils/audioEngine';
 import {ACT2_TOTAL_HOTSPOTS} from '../utils/progress';
+import {CornerVignettes} from './CornerVignettes';
 import {SmartImage} from './SmartImage';
 
 interface Act2MusicBoxProps {
@@ -101,7 +102,7 @@ export function Act2MusicBox({
           </div>
         )}
 
-        {/* Interactive Window Scene */}
+        {/* Interactive Window Scene with Vignettes & Warm Lamp Aura */}
         <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#C9A86A]/35 shadow-xl">
           <SmartImage
             localSrc={IMAGE_CONFIG.windowSpb.local}
@@ -111,6 +112,11 @@ export function Act2MusicBox({
             imgClassName="h-full w-full object-cover"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B101B]/55 via-transparent to-[#0B101B]/20" />
+          <div
+            aria-hidden="true"
+            className="animate-lamp-glow pointer-events-none absolute top-[44%] left-[20%] h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,_rgba(244,196,116,0.22)_0%,_rgba(201,168,106,0.06)_50%,_transparent_75%)]"
+          />
+          <CornerVignettes insetClass="inset-2" />
 
           {/* 5 Shimmering Hotspots */}
           {MUSIC_BOX_HOTSPOTS.map((spot, idx) => {

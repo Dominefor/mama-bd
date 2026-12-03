@@ -589,6 +589,75 @@ class OpusAudioEngine {
     });
   }
 
+  /**
+   * Soft tactile folded-paper unfold rustle (filtered noise bursts + crisp crease snap).
+   */
+  playPaperUnfold(): void {
+    if (this.snapshot.muted) return;
+    this.withReadyContext((ctx) => {
+      if (!this.sfxGain) return;
+      const now = ctx.currentTime;
+
+      const scheduleRustle = (
+        offset: number,
+        duration: number,
+        centerFreq: number,
+        q: number,
+        peakGain: number
+      ) => {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+        const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        let prev = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          const hp = white - prev * 0.65;
+          prev = white;
+          const t = i / len;
+          const env = Math.sin(Math.PI * t) * Math.pow(1 - t * 0.4, 1.2);
+          data[i] = hp * env;
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(centerFreq, now + offset);
+        bp.Q.value = q;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.linearRampToValueAtTime(peakGain, now + offset + 0.014);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + offset + duration);
+
+        src.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.sfxGain!);
+        src.start(now + offset);
+      };
+
+      // Two soft paper folds opening + gentle crisp settling snap
+      scheduleRustle(0, 0.13, 2100, 1.2, 0.28);
+      scheduleRustle(0.085, 0.18, 2850, 1.4, 0.34);
+      scheduleRustle(0.21, 0.075, 1650, 1.8, 0.18);
+    });
+  }
+
+  /**
+   * Delicate Rachmaninoff-inspired celesta/piano arpeggio for the white lilac secret.
+   */
+  playLilacChime(): void {
+    this.ensureContext();
+    const freqs = [554.37, 659.25, 830.61, 987.77, 1108.73]; // C#5, E5, G#5, B5, C#6
+    freqs.forEach((freq, idx) => {
+      window.setTimeout(() => {
+        this.playWarmPianoTone(freq, 2.4, 0.2, this.sfxGain);
+      }, idx * 115);
+    });
+  }
+
   getSnapshot(): PlayerSnapshot {
     return {...this.snapshot};
   }

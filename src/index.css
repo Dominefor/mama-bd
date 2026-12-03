@@ -167,13 +167,85 @@
   animation: curtainClothRight 2.7s cubic-bezier(0.22, 0.85, 0.3, 1) forwards;
 }
 
+@keyframes lampGlowPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.04);
+  }
+}
+
+.animate-lamp-glow {
+  animation: lampGlowPulse 7.5s ease-in-out infinite;
+}
+
+@keyframes paperUnfold {
+  0% {
+    opacity: 0;
+    transform: perspective(960px) rotateX(-72deg) scaleY(0.84) translateY(-10px);
+  }
+  55% {
+    opacity: 1;
+    transform: perspective(960px) rotateX(9deg) scaleY(1.01) translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(960px) rotateX(0deg) scaleY(1) translateY(0);
+  }
+}
+
+.animate-paper-unfold {
+  transform-origin: top center;
+  animation: paperUnfold 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes paperCreaseFade {
+  0% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0.14;
+  }
+}
+
+.animate-paper-crease {
+  animation: paperCreaseFade 650ms ease-out forwards;
+}
+
+@keyframes lilacBloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) rotate(-6deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.animate-lilac-bloom {
+  transform-origin: center;
+  animation: lilacBloom 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hotspot,
   .animate-note-fly,
   .animate-ring-expand,
   .animate-key-shake,
   .curtain-wing-left-open,
-  .curtain-wing-right-open {
+  .curtain-wing-right-open,
+  .animate-lamp-glow,
+  .animate-paper-unfold,
+  .animate-paper-crease,
+  .animate-lilac-bloom {
     animation: none;
   }
 }

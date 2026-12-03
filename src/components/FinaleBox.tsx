@@ -5,13 +5,12 @@ import {
   Download,
   Eye,
   EyeOff,
+  Flower2,
   Heart,
   KeyRound,
   Lock,
   ShieldCheck,
-  Sparkles,
   Ticket,
-  Volume2,
   X,
   ZoomIn,
 } from 'lucide-react';
@@ -25,14 +24,13 @@ import {
   findCertificateAsset,
   findSafeCertificatePreview,
 } from '../utils/mediaRegistry';
+import {CornerVignettes} from './CornerVignettes';
 import {PdfPreview} from './PdfPreview';
 import {SmartImage} from './SmartImage';
 
 interface FinaleBoxProps {
   curtainOpened: boolean;
-  bravoCount: number;
   onOpenCurtain: () => void;
-  onBravo: () => void;
   onBack: () => void;
 }
 
@@ -50,15 +48,13 @@ interface Particle {
   flutterSpeed: number;
   alpha: number;
   fadeRate: number;
-  kind: 'spark' | 'petal' | 'confetti';
+  kind: 'spark' | 'petal' | 'lilac';
   color: string;
 }
 
 export function FinaleBox({
   curtainOpened,
-  bravoCount,
   onOpenCurtain,
-  onBravo,
   onBack,
 }: FinaleBoxProps) {
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -300,134 +296,72 @@ export function FinaleBox({
     };
   }, []);
 
-  const spawnAllSidesBurst = useCallback((density: 'grand' | 'encore') => {
+  const spawnChamberAtmosphere = useCallback((density: 'open' | 'gentle') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     canvas.width = rect.width;
     canvas.height = rect.height;
 
-    const colorsConfetti = [
-      '#C9A86A',
-      '#F3EDE2',
-      '#E8C67A',
-      '#9B2B46',
-      '#2B6994',
-      '#FCE7B2',
-    ];
-    const colorsPetal = ['#8C243D', '#B63E59', '#D87A8E', '#F3EDE2'];
-    const colorsSpark = ['#C9A86A', '#E7CD96', '#FFF4D6'];
+    const colorsLilac = ['#FAF6EE', '#F3EDE2', '#EFE8DC', '#FDFBF7'];
+    const colorsPetal = ['#F3EDE2', '#E8D5C4', '#D9A7B0', '#FAF4EC'];
+    const colorsSpark = ['#E8C27A', '#F6DDA2', '#C9A86A'];
 
-    const sideCount = density === 'grand' ? 32 : 20;
-    const topCount = density === 'grand' ? 48 : 26;
-    const bottomCount = density === 'grand' ? 36 : 24;
+    const petalCount = density === 'open' ? 38 : 24;
+    const sparkCount = density === 'open' ? 32 : 20;
 
-    const pickKind = (idx: number): Particle['kind'] =>
-      idx % 3 === 0 ? 'petal' : idx % 3 === 1 ? 'confetti' : 'spark';
-
-    // Left edge cannons shooting right & up
-    for (let i = 0; i < sideCount; i++) {
-      const kind = pickKind(i);
+    // Gentle top & side drift of white lilac florets and soft ivory petals
+    for (let i = 0; i < petalCount; i++) {
+      const kind: Particle['kind'] = i % 2 === 0 ? 'lilac' : 'petal';
+      const fromSide = i % 5 === 0;
       particlesRef.current.push({
-        x: -4,
-        y: rect.height * (0.12 + Math.random() * 0.68),
-        vx: 3.4 + Math.random() * 5.2,
-        vy: -(2.6 + Math.random() * 4.4),
-        gravity: kind === 'confetti' ? 0.065 : 0.085,
-        drag: 0.986,
-        size: kind === 'spark' ? 2.2 + Math.random() * 2.5 : 5 + Math.random() * 4.5,
+        x: fromSide
+          ? i % 2 === 0
+            ? -8
+            : rect.width + 8
+          : rect.width * (0.05 + Math.random() * 0.9),
+        y: fromSide
+          ? rect.height * (0.15 + Math.random() * 0.45)
+          : -14 - Math.random() * 48,
+        vx: fromSide
+          ? (i % 2 === 0 ? 1 : -1) * (0.9 + Math.random() * 1.4)
+          : (Math.random() - 0.5) * 0.9,
+        vy: 0.65 + Math.random() * 1.25,
+        gravity: 0.014,
+        drag: 0.995,
+        size: kind === 'lilac' ? 4.4 + Math.random() * 2.6 : 4 + Math.random() * 3,
         rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16,
+        vRot: (Math.random() - 0.5) * 0.045,
         flutterPhase: Math.random() * Math.PI * 2,
-        flutterSpeed: 0.14 + Math.random() * 0.12,
-        alpha: 1,
-        fadeRate: 0.0055,
+        flutterSpeed: 0.055 + Math.random() * 0.05,
+        alpha: 0.92,
+        fadeRate: 0.0028,
         kind,
         color:
-          kind === 'confetti'
-            ? colorsConfetti[i % colorsConfetti.length]
-            : kind === 'petal'
-              ? colorsPetal[i % colorsPetal.length]
-              : colorsSpark[i % colorsSpark.length],
-      });
-    }
-
-    // Right edge cannons shooting left & up
-    for (let i = 0; i < sideCount; i++) {
-      const kind = pickKind(i + 1);
-      particlesRef.current.push({
-        x: rect.width + 4,
-        y: rect.height * (0.12 + Math.random() * 0.68),
-        vx: -(3.4 + Math.random() * 5.2),
-        vy: -(2.6 + Math.random() * 4.4),
-        gravity: kind === 'confetti' ? 0.065 : 0.085,
-        drag: 0.986,
-        size: kind === 'spark' ? 2.2 + Math.random() * 2.5 : 5 + Math.random() * 4.5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.16,
-        flutterPhase: Math.random() * Math.PI * 2,
-        flutterSpeed: 0.14 + Math.random() * 0.12,
-        alpha: 1,
-        fadeRate: 0.0055,
-        kind,
-        color:
-          kind === 'confetti'
-            ? colorsConfetti[i % colorsConfetti.length]
-            : kind === 'petal'
-              ? colorsPetal[i % colorsPetal.length]
-              : colorsSpark[i % colorsSpark.length],
-      });
-    }
-
-    // Top shower fluttering down across full width
-    for (let i = 0; i < topCount; i++) {
-      const kind = i % 4 === 0 ? 'petal' : 'confetti';
-      particlesRef.current.push({
-        x: rect.width * (0.04 + Math.random() * 0.92),
-        y: -12 - Math.random() * 40,
-        vx: (Math.random() - 0.5) * 2.2,
-        vy: 1.4 + Math.random() * 2.4,
-        gravity: 0.035,
-        drag: 0.992,
-        size: 5 + Math.random() * 4.5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.14,
-        flutterPhase: Math.random() * Math.PI * 2,
-        flutterSpeed: 0.12 + Math.random() * 0.14,
-        alpha: 1,
-        fadeRate: 0.0045,
-        kind,
-        color:
-          kind === 'confetti'
-            ? colorsConfetti[i % colorsConfetti.length]
+          kind === 'lilac'
+            ? colorsLilac[i % colorsLilac.length]
             : colorsPetal[i % colorsPetal.length],
       });
     }
 
-    // Bottom fountains launching upward
-    for (let i = 0; i < bottomCount; i++) {
-      const kind = pickKind(i + 2);
+    // Warm golden candlelight sparks rising softly
+    for (let i = 0; i < sparkCount; i++) {
       particlesRef.current.push({
-        x: rect.width * (0.1 + Math.random() * 0.8),
-        y: rect.height - 14,
-        vx: (Math.random() - 0.5) * 4.2,
-        vy: -(5.2 + Math.random() * 5.4),
-        gravity: kind === 'confetti' ? 0.075 : 0.095,
-        drag: 0.99,
-        size: kind === 'spark' ? 2.2 + Math.random() * 2.5 : 5 + Math.random() * 4.5,
-        rot: Math.random() * Math.PI * 2,
-        vRot: (Math.random() - 0.5) * 0.15,
+        x: rect.width * (0.12 + Math.random() * 0.76),
+        y: rect.height * (0.62 + Math.random() * 0.34),
+        vx: (Math.random() - 0.5) * 0.65,
+        vy: -(0.75 + Math.random() * 1.35),
+        gravity: -0.004,
+        drag: 0.994,
+        size: 1.6 + Math.random() * 2.1,
+        rot: 0,
+        vRot: 0,
         flutterPhase: Math.random() * Math.PI * 2,
-        flutterSpeed: 0.13 + Math.random() * 0.12,
-        alpha: 1,
-        fadeRate: 0.0055,
-        kind,
-        color:
-          kind === 'confetti'
-            ? colorsConfetti[i % colorsConfetti.length]
-            : kind === 'petal'
-              ? colorsPetal[i % colorsPetal.length]
-              : colorsSpark[i % colorsSpark.length],
+        flutterSpeed: 0.07 + Math.random() * 0.06,
+        alpha: 0.88,
+        fadeRate: 0.0038,
+        kind: 'spark',
+        color: colorsSpark[i % colorsSpark.length],
       });
     }
 
@@ -449,7 +383,11 @@ export function FinaleBox({
       const alive: Particle[] = [];
 
       for (const p of particlesRef.current) {
-        p.x += p.vx;
+        const sway =
+          p.kind === 'spark'
+            ? Math.sin(p.flutterPhase) * 0.18
+            : Math.sin(p.flutterPhase) * 0.36;
+        p.x += p.vx + sway;
         p.y += p.vy;
         p.vy += p.gravity;
         p.vx *= p.drag;
@@ -457,7 +395,7 @@ export function FinaleBox({
         p.flutterPhase += p.flutterSpeed;
         p.alpha -= p.fadeRate;
 
-        if (p.alpha <= 0.02 || p.y > c.height + 40) continue;
+        if (p.alpha <= 0.02 || p.y > c.height + 40 || p.y < -60) continue;
         alive.push(p);
 
         ctx.save();
@@ -466,15 +404,34 @@ export function FinaleBox({
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
 
-        if (p.kind === 'confetti') {
-          const w = p.size * 1.35;
-          const h = Math.max(1.5, Math.abs(Math.cos(p.flutterPhase)) * p.size * 0.72);
-          ctx.fillRect(-w / 2, -h / 2, w, h);
+        if (p.kind === 'lilac') {
+          // Delicate four-lobed white lilac floret
+          const lobe = p.size * 0.54;
+          for (let k = 0; k < 4; k++) {
+            const angle = (k * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.ellipse(
+              Math.cos(angle) * lobe * 0.72,
+              Math.sin(angle) * lobe * 0.72,
+              lobe * 0.62,
+              lobe * 0.44,
+              angle,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+          }
+          ctx.fillStyle = '#C9A86A';
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.18, 0, Math.PI * 2);
+          ctx.fill();
         } else if (p.kind === 'petal') {
           ctx.beginPath();
-          ctx.ellipse(0, 0, p.size, p.size * 0.58, 0, 0, Math.PI * 2);
+          ctx.ellipse(0, 0, p.size, p.size * 0.56, 0, 0, Math.PI * 2);
           ctx.fill();
         } else {
+          ctx.shadowColor = 'rgba(232, 194, 122, 0.75)';
+          ctx.shadowBlur = 8;
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
           ctx.fill();
@@ -496,16 +453,13 @@ export function FinaleBox({
 
   const handleOpenCurtainCelebration = () => {
     onOpenCurtain();
-    audioEngine.playApplause();
-    spawnAllSidesBurst('grand');
-    window.setTimeout(() => {
-      spawnAllSidesBurst('encore');
-    }, 650);
+    audioEngine.playLilacChime();
+    spawnChamberAtmosphere('open');
   };
 
-  const launchBravoEffect = () => {
-    onBravo();
-    spawnAllSidesBurst('encore');
+  const launchCandlelightEffect = () => {
+    audioEngine.playLilacChime();
+    spawnChamberAtmosphere('gentle');
   };
 
   const [curtainDismissed, setCurtainDismissed] = useState(curtainOpened);
@@ -581,9 +535,14 @@ export function FinaleBox({
             className="aspect-[16/9] w-full rounded-2xl border border-[#C9A86A]/35"
           />
 
-          {/* Heartfelt Letter (Live Typewriter) */}
-          <article className="mt-4 rounded-2xl border border-[#C9A86A]/30 bg-[#101727]/95 p-5 shadow-lg">
-            <p className="font-serif-display min-h-[2rem] text-2xl font-semibold text-[#C9A86A] italic">
+          {/* Heartfelt Letter (Live Typewriter) with Table-Lamp Glow & Vignettes */}
+          <article className="relative mt-4 overflow-hidden rounded-2xl border border-[#C9A86A]/30 bg-[#101727]/95 p-5 shadow-lg">
+            <div
+              aria-hidden="true"
+              className="animate-lamp-glow pointer-events-none -top-12 right-0 h-44 w-56 rounded-full bg-[radial-gradient(circle,_rgba(232,184,110,0.20)_0%,_rgba(201,168,106,0.06)_48%,_transparent_75%)] absolute"
+            />
+            <CornerVignettes insetClass="inset-2" />
+            <p className="font-serif-display relative z-10 min-h-[2rem] text-2xl font-semibold text-[#C9A86A] italic">
               {greetingText}
               {activeSegmentIdx === 0 && (
                 <span
@@ -592,7 +551,7 @@ export function FinaleBox({
                 />
               )}
             </p>
-            <div className="mt-3 space-y-3 text-sm leading-relaxed text-[#F3EDE2]/92">
+            <div className="relative z-10 mt-3 space-y-3 text-sm leading-relaxed text-[#F3EDE2]/92">
               {paragraphTexts.map((text, idx) =>
                 text ? (
                   <p key={idx}>
@@ -608,7 +567,7 @@ export function FinaleBox({
               )}
             </div>
             {(signatureText || typedChars >= totalLetterChars) && (
-              <p className="font-serif-display mt-4 border-t border-[#C9A86A]/20 pt-3 text-lg text-[#C9A86A] italic">
+              <p className="font-serif-display relative z-10 mt-4 border-t border-[#C9A86A]/20 pt-3 text-lg text-[#C9A86A] italic">
                 {signatureText}
                 {activeSegmentIdx === letterSegments.length - 1 && (
                   <span
@@ -619,7 +578,7 @@ export function FinaleBox({
               </p>
             )}
             {isTyping && (
-              <div className="mt-3 flex justify-end">
+              <div className="relative z-10 mt-3 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setTypedChars(totalLetterChars)}
@@ -632,7 +591,8 @@ export function FinaleBox({
           </article>
 
           {/* Golden Ticket Block */}
-          <section className="mt-4 rounded-2xl border border-[#C9A86A] bg-gradient-to-br from-[#2C1520] via-[#191423] to-[#0E1525] p-4 shadow-[0_8px_28px_rgba(201,168,106,0.18)]">
+          <section className="relative mt-4 overflow-hidden rounded-2xl border border-[#C9A86A] bg-gradient-to-br from-[#2C1520] via-[#191423] to-[#0E1525] p-4 shadow-[0_8px_28px_rgba(201,168,106,0.18)]">
+            <CornerVignettes insetClass="inset-1.5" />
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] tracking-[0.2em] text-[#C9A86A] uppercase">
@@ -878,21 +838,18 @@ export function FinaleBox({
             )}
           </section>
 
-          {/* Interactive Bravo & Encore Button */}
+          {/* Quiet Chamber Candlelight Button */}
           <div className="mt-5 flex flex-col items-center gap-2 text-center">
             <button
               type="button"
-              onClick={launchBravoEffect}
+              onClick={launchCandlelightEffect}
               className="inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border border-[#C9A86A] bg-[#C9A86A] px-6 py-3 text-base font-semibold text-[#0B101B] shadow-lg transition hover:bg-[#D8BA80] active:scale-[0.98]"
             >
-              <Sparkles className="h-4 w-4" />
-              Браво и бис
+              <Flower2 className="h-4 w-4" />
+              Зажечь тёплые свечи
             </button>
-            <p className="inline-flex items-center gap-1.5 text-xs text-[#C9A86A]/85 tabular-nums">
-              <Volume2 className="h-3.5 w-3.5" />
-              {bravoCount > 0
-                ? `Аплодисменты прозвучали: ${bravoCount}`
-                : 'Нажми, чтобы устроить овации в зале'}
+            <p className="text-xs text-[#C9A86A]/80">
+              Мягкий свет свечей и тихие лепестки в твоей ложе
             </p>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import {Check, ChevronRight, KeyRound, Lock, RotateCcw} from 'lucide-react';
+import {getTimeOfDayGreeting} from '../data/notes';
 import type {AppProgress, ScreenId} from '../types';
 import {
   ACT1_MIN_QUESTIONS_FOR_KEY,
@@ -8,6 +9,7 @@ import {
   getEarnedKeys,
   hasExploredAnySection,
 } from '../utils/progress';
+import {CornerVignettes} from './CornerVignettes';
 
 interface MainFoyerProps {
   progress: AppProgress;
@@ -26,6 +28,7 @@ export function MainFoyer({
   const keyCount = countEarnedKeys(progress);
   const finaleOpen = canEnterFinale(progress);
   const canShowEarlyOption = !finaleOpen && hasExploredAnySection(progress);
+  const greeting = getTimeOfDayGreeting();
 
   const answeredCount = Object.keys(progress.quizAnswers).length;
   const act1AllDone = answeredCount >= 15;
@@ -37,17 +40,28 @@ export function MainFoyer({
 
   return (
     <div className="custom-scroll flex-1 overflow-y-auto px-4 pt-3 pb-6">
-      {/* Program Poster Header */}
-      <header className="border-b border-[#C9A86A]/25 pb-5 text-center">
-        <p className="text-xs tracking-[0.24em] text-[#C9A86A] uppercase">
-          9 декабря · Санкт-Петербург
-        </p>
-        <h1 className="font-serif-display mt-2 text-5xl leading-none font-semibold tracking-tight text-[#F3EDE2]">
-          ОПУС 62
-        </h1>
-        <p className="font-serif-display mt-1.5 text-xl text-[#F3EDE2]/85 italic">
-          Зимний бенефис · Любимой маме
-        </p>
+      {/* Program Poster Header with Vignettes & Warm Table-Lamp Glow */}
+      <header className="relative overflow-hidden rounded-2xl border border-[#C9A86A]/22 bg-[#0F1627]/70 px-4 py-5 text-center">
+        <div
+          aria-hidden="true"
+          className="animate-lamp-glow pointer-events-none absolute -top-10 left-1/2 h-44 w-64 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,_rgba(232,184,110,0.22)_0%,_rgba(201,168,106,0.08)_46%,_transparent_74%)]"
+        />
+        <CornerVignettes insetClass="inset-2" />
+
+        <div className="relative z-10">
+          <p className="text-xs tracking-[0.22em] text-[#C9A86A] uppercase">
+            9 декабря · Санкт-Петербург
+          </p>
+          <h1 className="font-serif-display mt-2 text-5xl leading-none font-semibold tracking-tight text-[#F3EDE2]">
+            ОПУС 62
+          </h1>
+          <p className="font-serif-display mt-1.5 text-xl text-[#F3EDE2]/88 italic">
+            {greeting.title}
+          </p>
+          <p className="mx-auto mt-1 max-w-[32ch] text-xs leading-relaxed text-[#F3EDE2]/68">
+            {greeting.subtitle}
+          </p>
+        </div>
       </header>
 
       {/* 3 Golden Keys Indicator */}

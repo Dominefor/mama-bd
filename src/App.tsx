@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useState} from 'react';
-import {Snowflake, Volume2, VolumeX} from 'lucide-react';
+import {ScrollText, Snowflake, Volume2, VolumeX} from 'lucide-react';
 import {Act1Diary} from './components/Act1Diary';
 import {Act2MusicBox} from './components/Act2MusicBox';
 import {Act3Mystery} from './components/Act3Mystery';
@@ -10,7 +10,14 @@ import {MiniPlayer} from './components/MiniPlayer';
 import {PreloadCurtain} from './components/PreloadCurtain';
 import {SnowCanvas} from './components/SnowCanvas';
 import {VaultTool} from './components/VaultTool';
+import {WarmNoteModal} from './components/WarmNoteModal';
 import {WelcomeScreen} from './components/WelcomeScreen';
+import {
+  WARM_NOTES,
+  drawNextNoteFromDeck,
+  loadPersistedNoteDeck,
+  savePersistedNoteDeck,
+} from './data/notes';
 import type {Act3Tab, AppProgress, ScreenId} from './types';
 import {audioEngine, type PlayerSnapshot} from './utils/audioEngine';
 import {
@@ -64,6 +71,14 @@ export default function App() {
   const [progress, setProgress] = useState<AppProgress>(initial.progress);
   const [screen, setScreen] = useState<ScreenId>(initial.screen);
   const [snowEnabled, setSnowEnabled] = useState(true);
+  const [initialNoteDeck] = useState(() => loadPersistedNoteDeck());
+  const [noteModalOpen, setNoteModalOpen] = useState(false);
+  const [noteDeck, setNoteDeck] = useState<number[]>(initialNoteDeck.deck);
+  const [noteCursor, setNoteCursor] = useState<number>(initialNoteDeck.cursor);
+  const [currentNoteIdx, setCurrentNoteIdx] = useState<number | null>(
+    initialNoteDeck.lastNoteIdx
+  );
+  const [noteKey, setNoteKey] = useState(0);
   const [player, setPlayer] = useState<PlayerSnapshot>(() =>
     audioEngine.getSnapshot()
   );
@@ -154,10 +169,21 @@ export default function App() {
     setProgress((prev) => ({...prev, curtainOpened: true}));
   }, []);
 
-  const handleBravo = useCallback(() => {
-    audioEngine.playApplause();
-    setProgress((prev) => ({...prev, bravoCount: prev.bravoCount + 1}));
-  }, []);
+  const drawNoteAndUnfold = useCallback(() => {
+    audioEngine.startAmbient();
+    audioEngine.playPaperUnfold();
+    const next = drawNextNoteFromDeck(noteDeck, noteCursor, currentNoteIdx);
+    setNoteDeck(next.deck);
+    setNoteCursor(next.cursor);
+    setCurrentNoteIdx(next.noteIndex);
+    savePersistedNoteDeck({
+      deck: next.deck,
+      cursor: next.cursor,
+      lastNoteIdx: next.noteIndex,
+    });
+    setNoteKey((k) => k + 1);
+    setNoteModalOpen(true);
+  }, [noteDeck, noteCursor, currentNoteIdx]);
 
   const handleReset = useCallback(() => {
     audioEngine.pauseTrack();
@@ -206,9 +232,18 @@ export default function App() {
           <PreloadCurtain onReady={handleAssetsReady} />
         ) : (
           <>
-            {/* Global Top Sound & Snow Controls (always accessible in top-right) */}
+            {/* Global Top Sound, Snow & Always-Visible Warm Note Controls */}
             {screen === 'intro' ? (
               <div className="pt-safe pointer-events-none absolute top-2 right-2 left-2 z-30 flex items-center justify-end gap-1">
+                <button
+                  type="button"
+                  onClick={drawNoteAndUnfold}
+                  aria-label="Открыть тёплую записку"
+                  className="pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#C9A86A]/45 bg-[#0B101B]/55 px-3 text-xs font-medium whitespace-nowrap text-[#C9A86A] backdrop-blur-sm transition hover:bg-[#0B101B]/75"
+                >
+                  <ScrollText className="h-3.5 w-3.5 shrink-0" />
+                  Записка
+                </button>
                 <button
                   type="button"
                   onClick={() => setSnowEnabled((s) => !s)}
@@ -233,15 +268,24 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <div className="pt-safe flex h-[44px] shrink-0 items-center justify-between border-b border-[#C9A86A]/15 bg-[#0D1320]/95 px-3">
+              <div className="pt-safe flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[#C9A86A]/15 bg-[#0D1320]/95 px-3">
                 <button
                   type="button"
                   onClick={() => setScreen('foyer')}
-                  className="font-serif-display min-h-[44px] px-1 text-base font-semibold tracking-wide text-[#C9A86A]"
+                  className="font-serif-display min-h-[44px] shrink-0 px-1 text-base font-semibold tracking-wide whitespace-nowrap text-[#C9A86A]"
                 >
                   Опус 62
                 </button>
-                <div className="flex items-center gap-0.5">
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={drawNoteAndUnfold}
+                    aria-label="Открыть тёплую записку"
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border border-[#C9A86A]/40 bg-[#C9A86A]/10 px-3 text-xs font-medium whitespace-nowrap text-[#C9A86A] transition hover:border-[#C9A86A] hover:bg-[#C9A86A]/18 active:scale-[0.97]"
+                  >
+                    <ScrollText className="h-3.5 w-3.5 shrink-0" />
+                    Записка
+                  </button>
                   <button
                     type="button"
                     onClick={() => setSnowEnabled((s) => !s)}
@@ -324,9 +368,7 @@ export default function App() {
             {screen === 'finale' && (
               <FinaleBox
                 curtainOpened={progress.curtainOpened}
-                bravoCount={progress.bravoCount}
                 onOpenCurtain={handleOpenCurtain}
-                onBravo={handleBravo}
                 onBack={() => setScreen('foyer')}
               />
             )}
@@ -340,6 +382,18 @@ export default function App() {
                 onSeek={(sec) => audioEngine.seekTo(sec)}
               />
             )}
+
+            <WarmNoteModal
+              open={noteModalOpen && currentNoteIdx !== null}
+              noteText={
+                currentNoteIdx !== null ? WARM_NOTES[currentNoteIdx] : ''
+              }
+              noteKey={noteKey}
+              seenNumber={Math.max(1, noteCursor)}
+              totalNotes={WARM_NOTES.length}
+              onDrawNext={drawNoteAndUnfold}
+              onClose={() => setNoteModalOpen(false)}
+            />
           </>
         )}
       </main>

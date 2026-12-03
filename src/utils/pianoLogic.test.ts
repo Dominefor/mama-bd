@@ -172,3 +172,58 @@ test('certificateVault encrypts and decrypts binary PDF payloads with AES-256-GC
   );
 });
 
+test('warm notes deck has 40 unique notes and cycles without immediate repeats', async () => {
+  const {
+    WARM_NOTES,
+    createShuffledNoteOrder,
+    drawNextNoteFromDeck,
+    getTimeOfDayGreeting,
+  } = await import('../data/notes');
+
+  assert.equal(WARM_NOTES.length, 40);
+  const unique = new Set(WARM_NOTES.map((n) => n.trim()));
+  assert.equal(unique.size, 40);
+  for (const note of WARM_NOTES) {
+    assert.ok(note.trim().length > 20);
+  }
+
+  let deck = createShuffledNoteOrder(WARM_NOTES.length, () => 0.37);
+  let cursor = 0;
+  let lastIdx: number | null = null;
+  const firstCycle = new Set<number>();
+
+  for (let i = 0; i < WARM_NOTES.length; i++) {
+    const draw = drawNextNoteFromDeck(deck, cursor, lastIdx, () => 0.37);
+    deck = draw.deck;
+    cursor = draw.cursor;
+    firstCycle.add(draw.noteIndex);
+    lastIdx = draw.noteIndex;
+  }
+  assert.equal(firstCycle.size, 40);
+
+  // Reshuffle transition must not repeat the immediate previous note
+  const nextCycleDraw = drawNextNoteFromDeck(deck, cursor, lastIdx, () => 0.37);
+  assert.notEqual(nextCycleDraw.noteIndex, lastIdx);
+
+  assert.equal(getTimeOfDayGreeting(8).period, 'morning');
+  assert.equal(getTimeOfDayGreeting(14).period, 'day');
+  assert.equal(getTimeOfDayGreeting(20).period, 'evening');
+  assert.equal(getTimeOfDayGreeting(2).period, 'night');
+  assert.equal(getTimeOfDayGreeting(23).period, 'night');
+
+  const {loadPersistedNoteDeck, savePersistedNoteDeck} = await import('../data/notes');
+  const map = new Map<string, string>();
+  const memStorage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      map.set(k, v);
+    },
+  };
+  savePersistedNoteDeck({deck, cursor: 17, lastNoteIdx: deck[16]}, memStorage);
+  const restored = loadPersistedNoteDeck(memStorage);
+  assert.deepEqual(restored.deck, deck);
+  assert.equal(restored.cursor, 17);
+  assert.equal(restored.lastNoteIdx, deck[16]);
+});
+
+
