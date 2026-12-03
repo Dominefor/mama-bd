@@ -1,0 +1,6 @@
+{
+  "name": "Марина Михайловна • Опус 62",
+  "description": "Камерная зимняя программка и музыкальный подарок ко дню рождения 9 декабря в Санкт-Петербурге.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
