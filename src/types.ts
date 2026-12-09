@@ -7,7 +7,7 @@ export type ScreenId =
   | 'act3'
   | 'finale';
 
-export type Act3Tab = 'memory' | 'piano' | 'puzzle';
+export type Act3Tab = 'memory' | 'piano' | 'ear' | 'puzzle' | 'kaleidoscope';
 
 export type KeyId = 'act1' | 'act2' | 'act3';
 

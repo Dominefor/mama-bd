@@ -3,13 +3,15 @@ import {ArrowLeft, Check, KeyRound, Trophy} from 'lucide-react';
 import type {Act3Tab, AppProgress} from '../types';
 import {audioEngine} from '../utils/audioEngine';
 import {isAct3Complete} from '../utils/progress';
+import {EarQuizGame} from './games/EarQuizGame';
+import {KaleidoscopeGame} from './games/KaleidoscopeGame';
 import {MemoryGame} from './games/MemoryGame';
 import {PianoSheetGame} from './games/PianoSheetGame';
 import {PosterPuzzleGame} from './games/PosterPuzzleGame';
 
 interface Act3MysteryProps {
   progress: AppProgress;
-  onCompleteGame: (game: Act3Tab) => void;
+  onCompleteGame: (game: 'memory' | 'piano' | 'puzzle') => void;
   onBack: () => void;
 }
 
@@ -33,10 +35,10 @@ export function Act3Mystery({
   }, [hasKey]);
 
   useEffect(() => {
-    const isPianoActive = activeTab === 'piano';
-    audioEngine.setPianoSilence(isPianoActive);
+    const isPianoAudioActive = activeTab === 'piano' || activeTab === 'ear';
+    audioEngine.setPianoSilence(isPianoAudioActive);
     return () => {
-      if (isPianoActive) {
+      if (isPianoAudioActive) {
         audioEngine.setPianoSilence(false);
       }
     };
@@ -47,10 +49,12 @@ export function Act3Mystery({
     (progress.act3Completed.piano ? 1 : 0) +
     (progress.act3Completed.puzzle ? 1 : 0);
 
-  const tabs: Array<{id: Act3Tab; label: string; done: boolean}> = [
+  const tabs: Array<{id: Act3Tab; label: string; done?: boolean}> = [
     {id: 'memory', label: 'Этюды', done: progress.act3Completed.memory},
     {id: 'piano', label: 'С листа', done: progress.act3Completed.piano},
+    {id: 'ear', label: 'На слух'},
     {id: 'puzzle', label: 'Афиша', done: progress.act3Completed.puzzle},
+    {id: 'kaleidoscope', label: 'Узор'},
   ];
 
   return (
@@ -67,7 +71,7 @@ export function Act3Mystery({
         </button>
         <div className="text-right">
           <p className="text-[11px] tracking-[0.16em] text-[#C9A86A] uppercase">
-            Тайна потерянной арии
+            Творческая мастерская
           </p>
           <p className="text-xs text-[#F3EDE2]/70 tabular-nums">
             {hasKey ? (
@@ -76,18 +80,18 @@ export function Act3Mystery({
                 Этап завершён · 3/3
               </span>
             ) : (
-              `Завершено этюдов: ${doneCount} / 3`
+              `Для ключа: ${doneCount} / 3`
             )}
           </p>
         </div>
       </div>
 
-      {/* 3 Game Tabs */}
+      {/* 5 Scrollable Workshop Tabs */}
       <div className="shrink-0 px-4 pt-3">
         <div
           role="tablist"
-          aria-label="Мини-игры Акта III"
-          className="grid grid-cols-3 gap-1 rounded-xl border border-[#C9A86A]/25 bg-[#0F1625] p-1"
+          aria-label="Разделы творческой мастерской"
+          className="custom-scroll flex items-center gap-1 overflow-x-auto rounded-xl border border-[#C9A86A]/25 bg-[#0F1625] p-1"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -98,7 +102,7 @@ export function Act3Mystery({
                 aria-selected={active}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex min-h-[42px] items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium whitespace-nowrap transition-colors duration-100 ${
+                className={`flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-medium whitespace-nowrap transition-colors duration-100 ${
                   active
                     ? 'border-[#C9A86A]/70 bg-[#4A1624] text-[#F3EDE2] shadow-sm'
                     : 'border-transparent text-[#F3EDE2]/70 hover:text-[#F3EDE2]'
@@ -134,12 +138,14 @@ export function Act3Mystery({
             onComplete={() => onCompleteGame('piano')}
           />
         )}
+        {activeTab === 'ear' && <EarQuizGame />}
         {activeTab === 'puzzle' && (
           <PosterPuzzleGame
             completed={progress.act3Completed.puzzle}
             onComplete={() => onCompleteGame('puzzle')}
           />
         )}
+        {activeTab === 'kaleidoscope' && <KaleidoscopeGame />}
       </div>
 
       {/* Stage 3 Completion Celebration Modal */}

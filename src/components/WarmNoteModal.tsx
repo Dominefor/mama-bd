@@ -63,7 +63,7 @@ export function WarmNoteModal({
 
           <div className="relative z-10 py-6">
             <p className="font-serif-display text-[24px] leading-[1.42] font-medium text-[#231D16]">
-              «{noteText}»
+              {noteText}
             </p>
           </div>
 

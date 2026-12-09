@@ -702,6 +702,44 @@ class OpusAudioEngine {
     });
   }
 
+  /**
+   * Gentle crystalline pentatonic harmonic shimmer for tactile kaleidoscope drawing.
+   */
+  playCrystalHarmonic(freq: number): void {
+    if (this.snapshot.muted) return;
+    this.withReadyContext((ctx) => {
+      if (!this.sfxGain) return;
+      const safeFreq = Math.max(220, Math.min(1800, freq));
+      const now = ctx.currentTime;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.025, now + 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.88);
+
+      const oscMain = ctx.createOscillator();
+      oscMain.type = 'sine';
+      oscMain.frequency.setValueAtTime(safeFreq, now);
+
+      const oscOver = ctx.createOscillator();
+      oscOver.type = 'triangle';
+      oscOver.frequency.setValueAtTime(safeFreq * 2, now);
+
+      const gOver = ctx.createGain();
+      gOver.gain.value = 0.16;
+
+      oscMain.connect(gain);
+      oscOver.connect(gOver);
+      gOver.connect(gain);
+      gain.connect(this.sfxGain);
+
+      oscMain.start(now);
+      oscOver.start(now);
+      oscMain.stop(now + 0.92);
+      oscOver.stop(now + 0.92);
+    });
+  }
+
   getSnapshot(): PlayerSnapshot {
     return {...this.snapshot};
   }

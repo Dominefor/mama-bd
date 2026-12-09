@@ -5,14 +5,17 @@ import {
   WHITE_KEYS,
   checkMemoryPairMatch,
   computeStaffLayout,
+  createEarQuizQuestion,
   createShuffledMemoryDeck,
   createShuffledPuzzle,
   evaluatePianoHit,
   formatRussianNoteHint,
   getDurationSixteenths,
+  getKaleidoscopeSymmetryPoints,
   getMeasureCapacitySixteenths,
   getStaffStep,
   isPuzzleSolved,
+  pickKaleidoscopeNoteFreq,
   shouldShowAccidentalOnNote,
   swapPuzzleTiles,
 } from './pianoLogic';
@@ -21,6 +24,7 @@ import path from 'node:path';
 import {
   COMPOSER_PRAISES,
   IMAGE_CONFIG,
+  MEMORY_MASTER_EXTRA_PAIRS,
   MEMORY_PAIRS,
   PIANO_ROUNDS,
   POSTER_PUZZLES,
@@ -125,13 +129,18 @@ test('all memory pairs, composer portraits, and quiz/scene assets resolve to rea
   assertPublicFile(IMAGE_CONFIG.posterPuzzle.local);
   assertPublicFile(IMAGE_CONFIG.finaleStage.local);
 
-  assert.equal(QUIZ_QUESTIONS.length, 15);
+  assert.equal(QUIZ_QUESTIONS.length, 45);
+  const quizIds = new Set(QUIZ_QUESTIONS.map((q) => q.id));
+  assert.equal(quizIds.size, 45);
   for (const q of QUIZ_QUESTIONS) {
-    assertPublicFile(q.localImage);
+    if (q.localImage) {
+      assertPublicFile(q.localImage);
+    }
   }
 
   assert.equal(MEMORY_PAIRS.length, 6);
-  for (const pair of MEMORY_PAIRS) {
+  assert.equal(MEMORY_MASTER_EXTRA_PAIRS.length, 2);
+  for (const pair of [...MEMORY_PAIRS, ...MEMORY_MASTER_EXTRA_PAIRS]) {
     assertPublicFile(pair.localImage);
     assert.ok(
       pair.fallbackImage.startsWith('/src/assets/images/'),
@@ -286,6 +295,41 @@ test('warm notes deck has 40 unique notes and cycles without immediate repeats',
   assert.deepEqual(restored.deck, deck);
   assert.equal(restored.cursor, 17);
   assert.equal(restored.lastNoteIdx, deck[16]);
+});
+
+test('master memory deck builds 16 tiles across 8 unique pairs', () => {
+  const allPairIds = [...MEMORY_PAIRS, ...MEMORY_MASTER_EXTRA_PAIRS].map(
+    (p) => p.id
+  );
+  assert.equal(allPairIds.length, 8);
+  const deck = createShuffledMemoryDeck(allPairIds, () => 0.29);
+  assert.equal(deck.length, 16);
+  const uniquePairs = new Set(deck.map((t) => t.pairId));
+  assert.equal(uniquePairs.size, 8);
+});
+
+test('ear quiz generator builds 4 distinct choices including target and avoids recent repeats', () => {
+  const recent = PIANO_ROUNDS.slice(0, 10).map((r) => r.id);
+  const q = createEarQuizQuestion(PIANO_ROUNDS, recent, () => 0.33);
+  assert.equal(recent.includes(q.round.id), false);
+  assert.equal(q.choices.length, 4);
+  const ids = new Set(q.choices.map((c) => c.id));
+  assert.equal(ids.size, 4);
+  assert.equal(ids.has(q.round.id), true);
+});
+
+test('frost kaleidoscope computes dihedral symmetry points and pentatonic frequencies', () => {
+  const pts8 = getKaleidoscopeSymmetryPoints(30, 12, 8);
+  const pts12 = getKaleidoscopeSymmetryPoints(30, 12, 12);
+  assert.equal(pts8.length, 16);
+  assert.equal(pts12.length, 24);
+  // First point equals input (rotation 0), second equals mirror reflection across X-axis
+  assert.ok(Math.abs(pts8[0][0] - 30) < 1e-6 && Math.abs(pts8[0][1] - 12) < 1e-6);
+  assert.ok(Math.abs(pts8[1][0] - 30) < 1e-6 && Math.abs(pts8[1][1] + 12) < 1e-6);
+
+  const lowFreq = pickKaleidoscopeNoteFreq(0, 0);
+  const highFreq = pickKaleidoscopeNoteFreq(1, 0.99);
+  assert.ok(lowFreq >= 300 && highFreq > lowFreq && highFreq <= 1100);
 });
 
 

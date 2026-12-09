@@ -4,6 +4,7 @@ import {
   Check,
   KeyRound,
   Play,
+  ScrollText,
   Sparkles,
   Trophy,
   X,
@@ -18,12 +19,14 @@ import {SmartImage} from './SmartImage';
 interface Act2MusicBoxProps {
   openedIds: string[];
   onOpenHotspot: (hotspotId: string, trackId: string) => void;
+  onDrawNote: () => void;
   onBack: () => void;
 }
 
 export function Act2MusicBox({
   openedIds,
   onOpenHotspot,
+  onDrawNote,
   onBack,
 }: Act2MusicBoxProps) {
   const [activeHotspot, setActiveHotspot] = useState<MusicBoxHotspot | null>(
@@ -151,6 +154,18 @@ export function Act2MusicBox({
               </button>
             );
           })}
+        </div>
+
+        {/* Centered Draw-a-Note Button Below Active Hotspots */}
+        <div className="mt-4 flex justify-center">
+          <button
+            type="button"
+            onClick={onDrawNote}
+            className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl border border-[#C9A86A]/55 bg-[#121A2C] px-5 py-2.5 text-sm font-medium text-[#C9A86A] shadow-[0_6px_20px_rgba(0,0,0,0.35)] transition hover:border-[#C9A86A] hover:bg-[#192338] active:scale-[0.98]"
+          >
+            <ScrollText className="h-4 w-4 shrink-0" />
+            Вытянуть тёплую записку
+          </button>
         </div>
 
         {/* Accessible Quick-List Below Window */}

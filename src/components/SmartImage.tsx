@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {hasPublicImage, resolveAssetUrl} from '../utils/mediaRegistry';
 import {isImagePreloaded} from '../utils/preloader';
 import type {QuizQuestion} from '../types';
+import {CornerVignettes} from './CornerVignettes';
 
 interface SmartImageProps {
   localSrc?: string;
@@ -142,20 +143,27 @@ export function SmartImage({
   if (!currentSrc) {
     return (
       <div
-        className={`relative flex flex-col items-center justify-center overflow-hidden border border-[#C9A86A]/30 bg-gradient-to-br from-[#121A2C] via-[#0B101B] to-[#26111A] p-6 text-center ${className}`}
+        className={`relative flex flex-col items-center justify-center overflow-hidden border border-[#C9A86A]/35 bg-gradient-to-br from-[#141D32] via-[#0B101B] to-[#27111B] p-6 text-center shadow-inner ${className}`}
         role="img"
         aria-label={alt}
       >
-        <div className="pointer-events-none absolute inset-2 border border-[#C9A86A]/20" />
-        {roman && (
-          <span className="font-serif-display mb-1 text-xs tracking-[0.28em] text-[#C9A86A]/80 uppercase">
-            Лист {roman}
-          </span>
-        )}
-        <EngravingMotifSvg motif={motif} />
-        <p className="font-serif-display mt-2 max-w-[26ch] text-base leading-snug text-[#F3EDE2]/90 italic">
-          {caption || alt}
-        </p>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,_rgba(201,168,106,0.16)_0%,_transparent_70%)]"
+        />
+        <CornerVignettes insetClass="inset-2.5" />
+        <div className="pointer-events-none absolute inset-2 rounded-xl border border-[#C9A86A]/18" />
+        <div className="relative z-10 flex flex-col items-center">
+          {roman && (
+            <span className="font-serif-display mb-1.5 text-xs tracking-[0.28em] text-[#C9A86A]/85 uppercase">
+              Лист {roman}
+            </span>
+          )}
+          <EngravingMotifSvg motif={motif} />
+          <p className="font-serif-display mt-2 max-w-[26ch] text-base leading-snug text-[#F3EDE2]/90 italic">
+            {caption || alt}
+          </p>
+        </div>
       </div>
     );
   }

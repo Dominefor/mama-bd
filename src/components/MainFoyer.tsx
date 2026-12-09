@@ -1,4 +1,5 @@
 import {Check, ChevronRight, KeyRound, Lock, RotateCcw} from 'lucide-react';
+import {QUIZ_QUESTIONS} from '../data/content';
 import {getTimeOfDayGreeting} from '../data/notes';
 import type {AppProgress, ScreenId} from '../types';
 import {
@@ -31,7 +32,8 @@ export function MainFoyer({
   const greeting = getTimeOfDayGreeting();
 
   const answeredCount = Object.keys(progress.quizAnswers).length;
-  const act1AllDone = answeredCount >= 15;
+  const totalQuestions = QUIZ_QUESTIONS.length;
+  const act1AllDone = answeredCount >= totalQuestions;
   const openedBoxCount = new Set(progress.musicBoxOpened).size;
   const act3GamesDone =
     (progress.act3Completed.memory ? 1 : 0) +
@@ -116,17 +118,17 @@ export function MainFoyer({
               <span>
                 Акт I ·{' '}
                 {act1AllDone
-                  ? 'Этап завершён (15/15)'
+                  ? `Этап завершён (${totalQuestions}/${totalQuestions})`
                   : keys.act1
-                    ? `Ключ получен (${answeredCount}/15)`
-                    : `Пройдено ${answeredCount} из 15 (ключ от ${ACT1_MIN_QUESTIONS_FOR_KEY})`}
+                    ? `Ключ получен (${answeredCount}/${totalQuestions})`
+                    : `Пройдено ${answeredCount} из ${totalQuestions} (ключ от ${ACT1_MIN_QUESTIONS_FOR_KEY})`}
               </span>
             </p>
             <h2 className="font-serif-display mt-0.5 text-2xl font-semibold text-[#F3EDE2]">
               Петербургский дневник
             </h2>
             <p className="mt-0.5 text-xs text-[#F3EDE2]/65">
-              15 редких историй о Неве, Елагине, Выборге и музыке
+              {totalQuestions} историй о Петербурге, пригородах, театре и музыке
             </p>
           </div>
           <ChevronRight className="h-5 w-5 shrink-0 text-[#C9A86A]/70 transition group-hover:translate-x-0.5" />

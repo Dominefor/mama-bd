@@ -18,7 +18,7 @@ import {
   loadPersistedNoteDeck,
   savePersistedNoteDeck,
 } from './data/notes';
-import type {Act3Tab, AppProgress, ScreenId} from './types';
+import type {AppProgress, ScreenId} from './types';
 import {audioEngine, type PlayerSnapshot} from './utils/audioEngine';
 import {
   loadProgress,
@@ -152,12 +152,15 @@ export default function App() {
     []
   );
 
-  const handleCompleteAct3Game = useCallback((game: Act3Tab) => {
-    setProgress((prev) => ({
-      ...prev,
-      act3Completed: {...prev.act3Completed, [game]: true},
-    }));
-  }, []);
+  const handleCompleteAct3Game = useCallback(
+    (game: 'memory' | 'piano' | 'puzzle') => {
+      setProgress((prev) => ({
+        ...prev,
+        act3Completed: {...prev.act3Completed, [game]: true},
+      }));
+    },
+    []
+  );
 
   const handleEarlyUnlockFinale = useCallback(() => {
     setProgress((prev) => ({...prev, finaleEarlyUnlocked: true}));
@@ -353,6 +356,7 @@ export default function App() {
               <Act2MusicBox
                 openedIds={progress.musicBoxOpened}
                 onOpenHotspot={handleOpenHotspot}
+                onDrawNote={drawNoteAndUnfold}
                 onBack={() => setScreen('foyer')}
               />
             )}

@@ -123,7 +123,8 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
             <span className="flex items-center gap-2">
               <Trophy className="h-4 w-4 shrink-0 text-[#C9A86A]" />
               <span>
-                Этап завершён! Все 15 историй открыты (верно: {correctCount}/15).
+                Этап завершён! Все {QUIZ_QUESTIONS.length} историй открыты (верно:{' '}
+                {correctCount}/{QUIZ_QUESTIONS.length}).
               </span>
             </span>
             <button
@@ -288,9 +289,12 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
 
             {celebrationKind === 'completed' ? (
               <p className="mt-2.5 text-sm leading-relaxed text-[#F3EDE2]/88">
-                Мамочка, ты открыла все 15 историй петербургского маршрута
-                (точных ответов: <strong className="text-[#C9A86A]">{correctCount} из 15</strong>).
-                Первый Золотой ключ сияет — впереди музыкальная шкатулка и
+                Мамочка, ты открыла все {QUIZ_QUESTIONS.length} историй
+                петербургского маршрута (точных ответов:{' '}
+                <strong className="text-[#C9A86A]">
+                  {correctCount} из {QUIZ_QUESTIONS.length}
+                </strong>
+                ). Первый Золотой ключ сияет — впереди музыкальная шкатулка и
                 императорская ложа!
               </p>
             ) : (

@@ -1,4 +1,4 @@
-import type {NoteDuration, NoteName} from '../types';
+import type {NoteDuration, NoteName, PianoRound} from '../types';
 
 export interface WhiteKeyDef {
   note: NoteName;
@@ -403,4 +403,91 @@ export function swapPuzzleTiles(
   const next = [...board];
   [next[indexA], next[indexB]] = [next[indexB], next[indexA]];
   return next;
+}
+
+// --- Ear Quiz Logic ---
+
+export interface EarQuizQuestion {
+  round: PianoRound;
+  choices: PianoRound[];
+}
+
+export function createEarQuizQuestion(
+  rounds: PianoRound[],
+  recentIds: string[] = [],
+  rng: () => number = Math.random
+): EarQuizQuestion {
+  if (rounds.length === 0) {
+    throw new Error('PIANO_ROUNDS cannot be empty');
+  }
+
+  const recentSet = new Set(recentIds);
+  const unplayedPool = rounds.filter((r) => !recentSet.has(r.id));
+  const pool = unplayedPool.length > 0 ? unplayedPool : rounds;
+  const target = pool[Math.floor(rng() * pool.length)];
+
+  const otherPool = rounds.filter((r) => r.id !== target.id);
+  const shuffledOthers = [...otherPool];
+  for (let i = shuffledOthers.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffledOthers[i], shuffledOthers[j]] = [
+      shuffledOthers[j],
+      shuffledOthers[i],
+    ];
+  }
+
+  const choices = [target, ...shuffledOthers.slice(0, Math.min(3, shuffledOthers.length))];
+  for (let i = choices.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [choices[i], choices[j]] = [choices[j], choices[i]];
+  }
+
+  return {round: target, choices};
+}
+
+// --- Frost Kaleidoscope Radial Symmetry & Pentatonic Helpers ---
+
+export function getKaleidoscopeSymmetryPoints(
+  dx: number,
+  dy: number,
+  axes: 8 | 12
+): Array<[number, number]> {
+  const points: Array<[number, number]> = [];
+  for (let i = 0; i < axes; i++) {
+    const theta = (i * 2 * Math.PI) / axes;
+    const cos = Math.cos(theta);
+    const sin = Math.sin(theta);
+
+    // Primary rotation
+    points.push([dx * cos - dy * sin, dx * sin + dy * cos]);
+    // Mirror reflection across axis (dx, -dy) rotated by theta
+    points.push([dx * cos + dy * sin, dx * sin - dy * cos]);
+  }
+  return points;
+}
+
+const KALEIDOSCOPE_PENTATONIC_HZ = [
+  329.63, // E4
+  392.0, // G4
+  440.0, // A4
+  493.88, // B4
+  587.33, // D5
+  659.25, // E5
+  783.99, // G5
+  880.0, // A5
+  987.77, // B5
+];
+
+export function pickKaleidoscopeNoteFreq(
+  distNorm: number,
+  angleNorm: number
+): number {
+  const clampedDist = Math.max(0, Math.min(1, distNorm));
+  const clampedAngle = ((angleNorm % 1) + 1) % 1;
+  const combined = clampedDist * 0.72 + clampedAngle * 0.28;
+  const idx = Math.min(
+    KALEIDOSCOPE_PENTATONIC_HZ.length - 1,
+    Math.floor(combined * KALEIDOSCOPE_PENTATONIC_HZ.length)
+  );
+  return KALEIDOSCOPE_PENTATONIC_HZ[idx];
 }
