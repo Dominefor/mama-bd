@@ -32,6 +32,16 @@ export function Act3Mystery({
     prevHasKeyRef.current = hasKey;
   }, [hasKey]);
 
+  useEffect(() => {
+    const isPianoActive = activeTab === 'piano';
+    audioEngine.setPianoSilence(isPianoActive);
+    return () => {
+      if (isPianoActive) {
+        audioEngine.setPianoSilence(false);
+      }
+    };
+  }, [activeTab]);
+
   const doneCount =
     (progress.act3Completed.memory ? 1 : 0) +
     (progress.act3Completed.piano ? 1 : 0) +

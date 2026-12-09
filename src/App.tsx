@@ -380,6 +380,7 @@ export default function App() {
                 onTogglePlay={(id) => audioEngine.toggleTrack(id)}
                 onSelectTrack={(id) => audioEngine.playTrack(id)}
                 onSeek={(sec) => audioEngine.seekTo(sec)}
+                onToggleBgmMute={() => audioEngine.toggleBgmMute()}
               />
             )}
 

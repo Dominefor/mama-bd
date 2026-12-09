@@ -8,6 +8,8 @@ import {
   SkipBack,
   SkipForward,
   BookOpen,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {TRACKS} from '../data/content';
 import type {PlayerSnapshot} from '../utils/audioEngine';
@@ -17,6 +19,7 @@ interface MiniPlayerProps {
   onTogglePlay: (trackId?: string) => void;
   onSelectTrack: (trackId: string) => void;
   onSeek: (seconds: number) => void;
+  onToggleBgmMute: () => void;
 }
 
 function formatTime(sec: number): string {
@@ -31,6 +34,7 @@ export function MiniPlayer({
   onTogglePlay,
   onSelectTrack,
   onSeek,
+  onToggleBgmMute,
 }: MiniPlayerProps) {
   const [expanded, setExpanded] = useState(false);
   const [showLibretto, setShowLibretto] = useState(false);
@@ -165,6 +169,44 @@ export function MiniPlayer({
               </div>
             )}
 
+            {/* Background Ambient Track Toggle (separate from piano & UI sounds) */}
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-[#C9A86A]/20 bg-[#0B101B]/70 px-3.5 py-2">
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-[#F3EDE2]">
+                  Фоновая мелодия
+                </p>
+                <p className="text-[11px] text-[#F3EDE2]/60">
+                  {player.pianoSilence
+                    ? 'Стихла на время игры на фортепиано'
+                    : player.bgmMuted
+                      ? 'Выключена (рояль и звуки кнопок работают)'
+                      : 'Звучит тихо на фоне'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onToggleBgmMute}
+                aria-pressed={!player.bgmMuted}
+                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
+                  player.bgmMuted
+                    ? 'border-[#C9A86A]/25 bg-[#121A2B] text-[#F3EDE2]/70 hover:border-[#C9A86A]/55'
+                    : 'border-[#C9A86A]/65 bg-[#4A1624]/70 text-[#F3EDE2]'
+                }`}
+              >
+                {player.bgmMuted ? (
+                  <>
+                    <VolumeX className="h-3.5 w-3.5" />
+                    Выкл
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5 text-[#C9A86A]" />
+                    Вкл
+                  </>
+                )}
+              </button>
+            </div>
+
             {/* Scrubber & transport */}
             <div className="space-y-2 border-t border-[#C9A86A]/15 pt-3">
               <div className="flex items-center gap-2 text-[11px] text-[#F3EDE2]/65 tabular-nums">
@@ -243,12 +285,38 @@ export function MiniPlayer({
                   ? 'Загрузка мелодии...'
                   : player.isPlaying
                     ? 'Играет · Открыть либретто'
-                    : 'Ночной ноктюрн · Выбрать трек'}
+                    : player.pianoSilence
+                      ? 'Пауза для игры на фортепиано'
+                      : player.bgmMuted
+                        ? 'Фон выкл. · Выбрать трек'
+                        : 'Ночной ноктюрн · Выбрать трек'}
               </p>
             </div>
           </button>
 
           <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={onToggleBgmMute}
+              aria-label={
+                player.bgmMuted
+                  ? 'Включить фоновую мелодию'
+                  : 'Выключить фоновую мелодию'
+              }
+              aria-pressed={!player.bgmMuted}
+              className={`inline-flex min-h-[40px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap transition ${
+                player.bgmMuted || player.pianoSilence
+                  ? 'border-[#C9A86A]/25 text-[#F3EDE2]/55 hover:border-[#C9A86A]/50 hover:text-[#F3EDE2]'
+                  : 'border-[#C9A86A]/45 bg-[#C9A86A]/10 text-[#C9A86A] hover:bg-[#C9A86A]/20'
+              }`}
+            >
+              {player.bgmMuted ? (
+                <VolumeX className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 shrink-0" />
+              )}
+              Фон
+            </button>
             <button
               type="button"
               onClick={() => onTogglePlay(activeTrack.id)}

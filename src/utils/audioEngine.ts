@@ -10,6 +10,8 @@ export interface PlayerSnapshot {
   progressSec: number;
   durationSec: number;
   muted: boolean;
+  bgmMuted: boolean;
+  pianoSilence: boolean;
   bgmStarted: boolean;
 }
 
@@ -34,6 +36,8 @@ class OpusAudioEngine {
     progressSec: 0,
     durationSec: 180,
     muted: false,
+    bgmMuted: false,
+    pianoSilence: false,
     bgmStarted: false,
   };
 
@@ -251,6 +255,8 @@ class OpusAudioEngine {
     if (
       !this.snapshot.bgmStarted ||
       this.snapshot.muted ||
+      this.snapshot.bgmMuted ||
+      this.snapshot.pianoSilence ||
       this.snapshot.isPlaying
     ) {
       return;
@@ -267,7 +273,14 @@ class OpusAudioEngine {
    * Attempts to start ambient BGM without a user tap (works where browser permits autoplay).
    */
   async tryAutoStartAmbient(): Promise<boolean> {
-    if (this.snapshot.muted || this.snapshot.isPlaying) return false;
+    if (
+      this.snapshot.muted ||
+      this.snapshot.bgmMuted ||
+      this.snapshot.pianoSilence ||
+      this.snapshot.isPlaying
+    ) {
+      return false;
+    }
     const bgm = this.getOrCreateBgmElement();
     if (!bgm) return false;
     bgm.volume = 0.34;
@@ -294,12 +307,7 @@ class OpusAudioEngine {
 
     this.snapshot.bgmStarted = true;
     this.emit();
-
-    const bgm = this.getOrCreateBgmElement();
-    if (bgm && !this.snapshot.isPlaying && !this.snapshot.muted) {
-      bgm.volume = 0.34;
-      void bgm.play().catch(() => {});
-    }
+    this.resumeBgmIfAllowed();
   }
 
   playTrack(trackId: string): void {
@@ -414,11 +422,11 @@ class OpusAudioEngine {
       );
     }
     if (this.bgmElement) {
-      this.bgmElement.volume = nextMuted ? 0 : 0.32;
+      this.bgmElement.volume = nextMuted ? 0 : 0.34;
       if (nextMuted) {
         this.bgmElement.pause();
-      } else if (!this.snapshot.isPlaying && this.snapshot.bgmStarted) {
-        void this.bgmElement.play().catch(() => {});
+      } else {
+        this.resumeBgmIfAllowed();
       }
     }
     if (this.activeTrackElement) {
@@ -426,6 +434,41 @@ class OpusAudioEngine {
     }
     this.emit();
     return nextMuted;
+  }
+
+  /**
+   * Mutes or unmutes ONLY the ambient background music without silencing piano keys or UI sounds.
+   */
+  toggleBgmMute(): boolean {
+    const nextBgmMuted = !this.snapshot.bgmMuted;
+    this.snapshot.bgmMuted = nextBgmMuted;
+    if (nextBgmMuted) {
+      this.pauseBgm();
+    } else {
+      this.snapshot.bgmStarted = true;
+      this.resumeBgmIfAllowed();
+    }
+    this.emit();
+    return nextBgmMuted;
+  }
+
+  /**
+   * Silences background music and any active track while playing piano, then resumes BGM upon exit.
+   */
+  setPianoSilence(silent: boolean): void {
+    if (this.snapshot.pianoSilence === silent) return;
+    this.snapshot.pianoSilence = silent;
+
+    if (silent) {
+      this.pauseBgm();
+      if (this.snapshot.isPlaying || this.snapshot.isLoading) {
+        this.pauseTrack();
+      }
+      this.emit();
+    } else {
+      this.emit();
+      this.resumeBgmIfAllowed();
+    }
   }
 
   private playWarmPianoTone(
