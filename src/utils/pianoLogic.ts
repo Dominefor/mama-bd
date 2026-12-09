@@ -1,4 +1,4 @@
-import type {NoteName} from '../types';
+import type {NoteDuration, NoteName} from '../types';
 
 export interface WhiteKeyDef {
   note: NoteName;
@@ -127,6 +127,208 @@ export function evaluatePianoHit(
   return {matched: false, nextStep: currentStep, completed: false};
 }
 
+// --- Musical Rhythm, Measure Barlines & Beaming Engraving ---
+
+export function getDurationSixteenths(duration: NoteDuration): number {
+  switch (duration) {
+    case '1':
+      return 16;
+    case '2.':
+      return 12;
+    case '2':
+      return 8;
+    case '4.':
+      return 6;
+    case '4':
+      return 4;
+    case '8.':
+      return 3;
+    case '8':
+      return 2;
+    case '16':
+      return 1;
+  }
+}
+
+export function getDurationBeats(duration: NoteDuration): number {
+  return getDurationSixteenths(duration) / 4;
+}
+
+export function getDurationMs(duration: NoteDuration, tempoBpm: number): number {
+  const safeTempo = Math.max(30, tempoBpm);
+  return Math.round((60000 / safeTempo) * getDurationBeats(duration));
+}
+
+export function getMeasureCapacitySixteenths(
+  timeSignature: [number, number]
+): number {
+  const [numerator, denominator] = timeSignature;
+  return Math.round(numerator * (16 / denominator));
+}
+
+export function getBeatUnitSixteenths(
+  timeSignature: [number, number]
+): number {
+  const [numerator, denominator] = timeSignature;
+  if (denominator === 8) {
+    return numerator === 6 || numerator === 9 || numerator === 12 ? 6 : 2;
+  }
+  return 4;
+}
+
+export function isHollowNoteHead(duration: NoteDuration): boolean {
+  return duration === '1' || duration === '2.' || duration === '2';
+}
+
+export function hasNoteStem(duration: NoteDuration): boolean {
+  return duration !== '1';
+}
+
+export function hasNoteDot(duration: NoteDuration): boolean {
+  return duration === '2.' || duration === '4.' || duration === '8.';
+}
+
+export function getFlagCount(duration: NoteDuration): 0 | 1 | 2 {
+  if (duration === '16') return 2;
+  if (duration === '8' || duration === '8.') return 1;
+  return 0;
+}
+
+export interface StaffBeamGroup {
+  noteIndices: number[];
+  stemUp: boolean;
+  beamTipStep: number;
+}
+
+export interface StaffLayout {
+  noteXs: number[];
+  barlineXs: number[];
+  doubleBarX: number;
+  beamGroups: StaffBeamGroup[];
+  noteBeamGroupIdx: Array<number | null>;
+}
+
+export function computeStaffLayout(
+  sequence: NoteName[],
+  durations: NoteDuration[],
+  timeSignature: [number, number],
+  pickupBeats: number = 0,
+  startX: number = 0,
+  noteStepPx: number = 36
+): StaffLayout {
+  const measureCap = getMeasureCapacitySixteenths(timeSignature);
+  const beatUnit = getBeatUnitSixteenths(timeSignature);
+  const pickup16 = Math.round(pickupBeats * 4);
+
+  let measureIdx = 0;
+  let barAcc =
+    pickup16 > 0 && pickup16 < measureCap ? measureCap - pickup16 : 0;
+  let cursorX = startX;
+
+  const noteXs: number[] = [];
+  const barlineXs: number[] = [];
+  let doubleBarX = startX + Math.round(noteStepPx * 0.65);
+
+  const noteBeats: Array<{
+    idx: number;
+    measureIdx: number;
+    beatKey: string;
+    beamable: boolean;
+  }> = [];
+
+  for (let i = 0; i < sequence.length; i++) {
+    const dur = durations[i] ?? '4';
+    const dur16 = getDurationSixteenths(dur);
+    noteXs.push(cursorX);
+
+    const startBeat = Math.floor(barAcc / beatUnit);
+    const endBeat = Math.floor((barAcc + dur16 - 1) / beatUnit);
+    const beamable =
+      (dur === '8' || dur === '16') && startBeat === endBeat;
+
+    noteBeats.push({
+      idx: i,
+      measureIdx,
+      beatKey: `${measureIdx}-${startBeat}`,
+      beamable,
+    });
+
+    barAcc += dur16;
+
+    if (barAcc >= measureCap) {
+      barAcc %= measureCap;
+      measureIdx += 1;
+      if (i < sequence.length - 1) {
+        barlineXs.push(cursorX + Math.round(noteStepPx * 0.54));
+        cursorX += noteStepPx + 14;
+      } else {
+        doubleBarX = cursorX + Math.round(noteStepPx * 0.68);
+      }
+    } else {
+      cursorX += noteStepPx;
+      if (i === sequence.length - 1) {
+        doubleBarX = cursorX - Math.round(noteStepPx * 0.34);
+      }
+    }
+  }
+
+  // Group consecutive beamable notes sharing the exact same measure & beat
+  const beamGroups: StaffBeamGroup[] = [];
+  const noteBeamGroupIdx: Array<number | null> = Array.from(
+    {length: sequence.length},
+    () => null
+  );
+
+  let run: number[] = [];
+  let runBeatKey = '';
+
+  const flushRun = () => {
+    if (run.length >= 2) {
+      const steps = run.map((idx) => getStaffStep(sequence[idx]));
+      const avgStep = steps.reduce((a, b) => a + b, 0) / steps.length;
+      const stemUp = avgStep < 4;
+      const beamTipStep = stemUp
+        ? Math.max(...steps) + 4.4
+        : Math.min(...steps) - 4.4;
+      const gIdx = beamGroups.length;
+      beamGroups.push({
+        noteIndices: [...run],
+        stemUp,
+        beamTipStep,
+      });
+      for (const idx of run) {
+        noteBeamGroupIdx[idx] = gIdx;
+      }
+    }
+    run = [];
+    runBeatKey = '';
+  };
+
+  for (const info of noteBeats) {
+    if (!info.beamable) {
+      flushRun();
+      continue;
+    }
+    if (run.length === 0 || info.beatKey === runBeatKey) {
+      run.push(info.idx);
+      runBeatKey = info.beatKey;
+    } else {
+      flushRun();
+      run.push(info.idx);
+      runBeatKey = info.beatKey;
+    }
+  }
+  flushRun();
+
+  return {
+    noteXs,
+    barlineXs,
+    doubleBarX,
+    beamGroups,
+    noteBeamGroupIdx,
+  };
+}
+
 // --- Memory 3x4 Game Logic ---
 
 export interface MemoryTile {
@@ -161,21 +363,25 @@ export function checkMemoryPairMatch(
   return a.pairId === b.pairId;
 }
 
-// --- 3x3 Swap Poster Puzzle Logic ---
+// --- N x N Swap Poster Puzzle Logic ---
 
 export function isPuzzleSolved(board: number[]): boolean {
-  return board.length === 9 && board.every((val, idx) => val === idx);
+  return board.length >= 4 && board.every((val, idx) => val === idx);
 }
 
-export function createShuffledPuzzle(rng: () => number = Math.random): number[] {
-  const board = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+export function createShuffledPuzzle(
+  rng: () => number = Math.random,
+  tileCount: number = 9
+): number[] {
+  const safeCount = Math.max(4, tileCount);
+  const board = Array.from({length: safeCount}, (_, idx) => idx);
   for (let i = board.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [board[i], board[j]] = [board[j], board[i]];
   }
   // Guarantee never initially solved
   if (isPuzzleSolved(board)) {
-    [board[0], board[8]] = [board[8], board[0]];
+    [board[0], board[board.length - 1]] = [board[board.length - 1], board[0]];
   }
   return board;
 }

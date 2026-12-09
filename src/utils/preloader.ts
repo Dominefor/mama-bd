@@ -1,7 +1,9 @@
 import {
   AUDIO_CONFIG,
+  COMPOSER_PRAISES,
   IMAGE_CONFIG,
   MEMORY_PAIRS,
+  POSTER_PUZZLES,
   QUIZ_QUESTIONS,
 } from '../data/content';
 import {audioEngine} from './audioEngine';
@@ -25,7 +27,8 @@ function collectCriticalImageUrls(): string[] {
     IMAGE_CONFIG.windowSpb.local,
     ...QUIZ_QUESTIONS.map((q) => q.localImage),
     ...MEMORY_PAIRS.map((m) => m.localImage),
-    IMAGE_CONFIG.posterPuzzle.local,
+    ...POSTER_PUZZLES.map((p) => p.localImage),
+    ...Object.values(COMPOSER_PRAISES).map((c) => c.portraitLocal),
     IMAGE_CONFIG.finaleStage.local,
   ];
 

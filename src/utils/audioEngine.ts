@@ -532,10 +532,11 @@ class OpusAudioEngine {
     });
   }
 
-  playPianoNote(note: NoteName): void {
+  playPianoNote(note: NoteName, sustainSec: number = 1.55): void {
     this.ensureContext();
     const freq = NOTE_FREQUENCIES[note];
-    this.playWarmPianoTone(freq, 1.55, 0.38, this.sfxGain);
+    const safeDuration = Math.max(0.45, Math.min(2.8, sustainSec));
+    this.playWarmPianoTone(freq, safeDuration, 0.38, this.sfxGain);
   }
 
   playVictoryChord(): void {

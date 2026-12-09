@@ -69,13 +69,43 @@ export type NoteName =
   | 'F#5'
   | 'G5';
 
+export type NoteDuration = '1' | '2.' | '2' | '4.' | '4' | '8.' | '8' | '16';
+
+export type ComposerKey =
+  | 'bach'
+  | 'tchaikovsky'
+  | 'beethoven'
+  | 'mozart'
+  | 'chopin'
+  | 'rachmaninoff'
+  | 'schubert'
+  | 'grieg'
+  | 'debussy'
+  | 'liszt'
+  | 'schumann'
+  | 'vivaldi';
+
+export interface ComposerPraise {
+  key: ComposerKey;
+  name: string;
+  portraitLocal: string;
+  portraitFallback: string;
+  headline: string;
+  quote: string;
+}
+
 export interface PianoRound {
   id: string;
+  composerKey: ComposerKey;
   composer: string;
   piece: string;
   tonality: string;
   keySignature: Array<'F#' | 'C#'>;
+  timeSignature: [number, number];
+  tempoBpm: number;
+  pickupBeats?: number;
   sequence: NoteName[];
+  durations: NoteDuration[];
   congratulation: string;
 }
 
@@ -86,6 +116,16 @@ export interface MemoryCardPair {
   localImage: string;
   fallbackImage: string;
   motif: QuizQuestion['engravingMotif'];
+}
+
+export interface PosterPuzzleItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  difficultyLabel: string;
+  gridSize: number;
+  localImage: string;
+  fallbackImage: string;
 }
 
 export interface AppProgress {

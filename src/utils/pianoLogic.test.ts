@@ -4,10 +4,13 @@ import {
   BLACK_KEYS,
   WHITE_KEYS,
   checkMemoryPairMatch,
+  computeStaffLayout,
   createShuffledMemoryDeck,
   createShuffledPuzzle,
   evaluatePianoHit,
   formatRussianNoteHint,
+  getDurationSixteenths,
+  getMeasureCapacitySixteenths,
   getStaffStep,
   isPuzzleSolved,
   shouldShowAccidentalOnNote,
@@ -15,7 +18,14 @@ import {
 } from './pianoLogic';
 import fs from 'node:fs';
 import path from 'node:path';
-import {MEMORY_PAIRS, PIANO_ROUNDS, QUIZ_QUESTIONS, IMAGE_CONFIG} from '../data/content';
+import {
+  COMPOSER_PRAISES,
+  IMAGE_CONFIG,
+  MEMORY_PAIRS,
+  PIANO_ROUNDS,
+  POSTER_PUZZLES,
+  QUIZ_QUESTIONS,
+} from '../data/content';
 
 test('staff steps map E4 to bottom line (0) and F5 to top line (8)', () => {
   assert.equal(getStaffStep('E4'), 0);
@@ -55,7 +65,7 @@ test('piano sequence evaluation advances on match and detects completion', () =>
   }
 });
 
-test('all piano rounds are extended melodies and every note exists on the keyboard', () => {
+test('all piano rounds are extended melodies, have balanced measure durations, and every note exists on the keyboard', () => {
   const playableNotes = new Set([
     ...WHITE_KEYS.map((k) => k.note),
     ...BLACK_KEYS.map((k) => k.note),
@@ -65,6 +75,34 @@ test('all piano rounds are extended melodies and every note exists on the keyboa
       round.sequence.length >= 20,
       `${round.id} should have at least 20 notes, got ${round.sequence.length}`
     );
+    assert.equal(
+      round.durations.length,
+      round.sequence.length,
+      `${round.id} durations length must match sequence length`
+    );
+    assert.ok(COMPOSER_PRAISES[round.composerKey], `Missing composer praise for ${round.id}`);
+
+    const cap = getMeasureCapacitySixteenths(round.timeSignature);
+    const pickup16 = Math.round((round.pickupBeats ?? 0) * 4);
+    const leadingRest = pickup16 > 0 && pickup16 < cap ? cap - pickup16 : 0;
+    const total =
+      leadingRest +
+      round.durations.reduce((acc, d) => acc + getDurationSixteenths(d), 0);
+    assert.equal(
+      total % cap,
+      0,
+      `${round.id} measure duration sum (${total}) must divide evenly into ${round.timeSignature.join('/')}`
+    );
+
+    const layout = computeStaffLayout(
+      round.sequence,
+      round.durations,
+      round.timeSignature,
+      round.pickupBeats ?? 0
+    );
+    assert.equal(layout.noteXs.length, round.sequence.length);
+    assert.equal(layout.barlineXs.length, total / cap - 1);
+
     for (const note of round.sequence) {
       assert.ok(
         playableNotes.has(note),
@@ -74,7 +112,7 @@ test('all piano rounds are extended melodies and every note exists on the keyboa
   }
 });
 
-test('all memory pairs and quiz/scene assets resolve to real non-empty files in public/', () => {
+test('all memory pairs, composer portraits, and quiz/scene assets resolve to real non-empty files in public/', () => {
   const publicDir = path.resolve(process.cwd(), 'public');
   const assertPublicFile = (relPath: string) => {
     const full = path.join(publicDir, relPath.replace(/^\//, ''));
@@ -100,6 +138,28 @@ test('all memory pairs and quiz/scene assets resolve to real non-empty files in 
       `Memory pair ${pair.id} must have bundled fallbackImage`
     );
   }
+  assert.equal(PIANO_ROUNDS.length, 20);
+  const griegMorning = PIANO_ROUNDS.find((r) => r.id === 'grieg_morning');
+  assert.ok(griegMorning, 'Expected grieg_morning in PIANO_ROUNDS');
+  const griegLayout = computeStaffLayout(
+    griegMorning.sequence,
+    griegMorning.durations,
+    griegMorning.timeSignature,
+    griegMorning.pickupBeats ?? 0
+  );
+  assert.equal(griegLayout.beamGroups[0]?.noteIndices.length, 3);
+
+  assert.equal(Object.keys(COMPOSER_PRAISES).length, 12);
+  for (const praise of Object.values(COMPOSER_PRAISES)) {
+    assertPublicFile(praise.portraitLocal);
+  }
+  assert.equal(POSTER_PUZZLES.length, 5);
+  for (let i = 0; i < POSTER_PUZZLES.length; i++) {
+    assertPublicFile(POSTER_PUZZLES[i].localImage);
+    if (i > 0) {
+      assert.ok(POSTER_PUZZLES[i].gridSize >= POSTER_PUZZLES[i - 1].gridSize);
+    }
+  }
 });
 
 test('memory deck creates 12 tiles in 6 pairs and detects matches', () => {
@@ -113,13 +173,15 @@ test('memory deck creates 12 tiles in 6 pairs and detects matches', () => {
   assert.equal(checkMemoryPairMatch(deck, idxA1, idxA1), false);
 });
 
-test('3x3 puzzle shuffles away from solved state and swaps cleanly', () => {
+test('N×N puzzle shuffles away from solved state and swaps cleanly', () => {
   const solved = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   assert.equal(isPuzzleSolved(solved), true);
 
-  const board = createShuffledPuzzle(() => 0.99);
-  assert.equal(board.length, 9);
-  assert.equal(isPuzzleSolved(board), false);
+  for (const size of [9, 16, 25, 36]) {
+    const board = createShuffledPuzzle(() => 0.99, size);
+    assert.equal(board.length, size);
+    assert.equal(isPuzzleSolved(board), false);
+  }
 
   const swapped = swapPuzzleTiles(solved, 0, 1);
   assert.deepEqual(swapped, [1, 0, 2, 3, 4, 5, 6, 7, 8]);
