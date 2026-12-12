@@ -8,6 +8,8 @@ import type {
   QuizQuestion,
   TrackItem,
 } from '../types';
+import {EXTRA_QUIZ_QUESTIONS_100} from './quizQuestionsExtra';
+import {EXTRA_PIANO_ROUNDS_30} from './pianoRoundsExtra';
 
 export const AUDIO_CONFIG = {
   bgmAmbient: '/audio/bgm_ambient.mp3',
@@ -997,6 +999,7 @@ export const QUIZ_QUESTIONS: QuizQuestion[] = [
     fallbackImage: '',
     engravingMotif: 'music',
   },
+  ...EXTRA_QUIZ_QUESTIONS_100,
 ];
 
 export const TRACKS: TrackItem[] = [
@@ -1265,6 +1268,60 @@ export const COMPOSER_PRAISES: Record<ComposerKey, ComposerPraise> = {
     headline: 'Вивальди желает тебе весны в любом декабре',
     quote:
       'Пусть любое время года приносит свои счастливые краски, живую энергию и уютный свет домашнего очага.',
+  },
+  glinka: {
+    key: 'glinka',
+    name: 'М. И. Глинка',
+    portraitLocal: '/images/composer_glinka.webp',
+    portraitFallback: IMAGE_CONFIG.themes.mariinsky,
+    headline: 'Глинка любуется твоей петербургской душой',
+    quote:
+      'В каждой ноте слышны прозрачность Невского утра, благородство русского романса и живой свет родного города.',
+  },
+  rimsky: {
+    key: 'rimsky',
+    name: 'Н. А. Римский-Корсаков',
+    portraitLocal: '/images/composer_rimsky.webp',
+    portraitFallback: IMAGE_CONFIG.themes.mariinsky,
+    headline: 'Римский-Корсаков слышит в твоей игре сказочные узоры',
+    quote:
+      'Словно на тихих музыкальных средах на Загородном проспекте зазвучали волшебные тембры оркестра и зимней сказки.',
+  },
+  prokofiev: {
+    key: 'prokofiev',
+    name: 'С. С. Прокофьев',
+    portraitLocal: '/images/composer_prokofiev.webp',
+    portraitFallback: IMAGE_CONFIG.themes.piano,
+    headline: 'Прокофьев восхищён твоим чувством ритма и характера',
+    quote:
+      'Чёткость штриха, внутренняя сила и смелая красота — пусть в твоём новом году будет столько же вдохновенной энергии!',
+  },
+  brahms: {
+    key: 'brahms',
+    name: 'И. Брамс',
+    portraitLocal: '/images/composer_brahms.webp',
+    portraitFallback: IMAGE_CONFIG.themes.piano,
+    headline: 'Брамс благодарит за душевную теплоту прикосновения',
+    quote:
+      'Тёплые аккорды звучат по-домашнему уютно и глубоко — словно старый рояль согревает всю комнату в декабрьский вечер.',
+  },
+  mendelssohn: {
+    key: 'mendelssohn',
+    name: 'Ф. Мендельсон',
+    portraitLocal: '/images/composer_mendelssohn.webp',
+    portraitFallback: IMAGE_CONFIG.themes.piano,
+    headline: 'Мендельсон дарит тебе весеннюю лёгкость звука',
+    quote:
+      'Твои руки поют без слов так ясно и светло, что даже посреди зимы расцветает солнечный весенний сад.',
+  },
+  strauss: {
+    key: 'strauss',
+    name: 'И. Штраус',
+    portraitLocal: '/images/composer_strauss.webp',
+    portraitFallback: IMAGE_CONFIG.themes.elagin,
+    headline: 'Штраус приглашает на праздничный вальс в Павловске',
+    quote:
+      'Пусть каждый твой день кружится легко и нарядно, как летний концерт под сенью старых парковых аллей.',
   },
 };
 
@@ -2223,6 +2280,7 @@ export const PIANO_ROUNDS: PianoRound[] = [
     congratulation:
       'Домашнее тепло у камина, пока за окном кружится тихий декабрьский снег.',
   },
+  ...EXTRA_PIANO_ROUNDS_30,
 ];
 
 export const POSTER_PUZZLES: PosterPuzzleItem[] = [

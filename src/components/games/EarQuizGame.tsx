@@ -112,7 +112,7 @@ export function EarQuizGame() {
   const handleNextQuestion = () => {
     stopSnippet();
     const updatedRecent = [...recentIds, question.round.id].slice(
-      -Math.min(12, PIANO_ROUNDS.length - 1)
+      -Math.min(35, PIANO_ROUNDS.length - 1)
     );
     setRecentIds(updatedRecent);
     setQuestion(createEarQuizQuestion(PIANO_ROUNDS, updatedRecent));

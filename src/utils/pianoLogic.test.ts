@@ -129,14 +129,20 @@ test('all memory pairs, composer portraits, and quiz/scene assets resolve to rea
   assertPublicFile(IMAGE_CONFIG.posterPuzzle.local);
   assertPublicFile(IMAGE_CONFIG.finaleStage.local);
 
-  assert.equal(QUIZ_QUESTIONS.length, 45);
+  assert.equal(QUIZ_QUESTIONS.length, 145);
   const quizIds = new Set(QUIZ_QUESTIONS.map((q) => q.id));
-  assert.equal(quizIds.size, 45);
-  for (const q of QUIZ_QUESTIONS) {
+  assert.equal(quizIds.size, 145);
+  QUIZ_QUESTIONS.forEach((q, idx) => {
+    assert.equal(q.id, idx + 1, `Expected contiguous quiz id ${idx + 1}, got ${q.id}`);
+    assert.equal(q.options.length, 4, `Quiz ${q.id} must have 4 options`);
+    assert.ok(
+      q.correctIndex >= 0 && q.correctIndex < 4,
+      `Quiz ${q.id} correctIndex out of range`
+    );
     if (q.localImage) {
       assertPublicFile(q.localImage);
     }
-  }
+  });
 
   assert.equal(MEMORY_PAIRS.length, 6);
   assert.equal(MEMORY_MASTER_EXTRA_PAIRS.length, 2);
@@ -147,7 +153,9 @@ test('all memory pairs, composer portraits, and quiz/scene assets resolve to rea
       `Memory pair ${pair.id} must have bundled fallbackImage`
     );
   }
-  assert.equal(PIANO_ROUNDS.length, 20);
+  assert.equal(PIANO_ROUNDS.length, 50);
+  const pianoIds = new Set(PIANO_ROUNDS.map((r) => r.id));
+  assert.equal(pianoIds.size, 50, 'All 50 piano round IDs must be unique');
   const griegMorning = PIANO_ROUNDS.find((r) => r.id === 'grieg_morning');
   assert.ok(griegMorning, 'Expected grieg_morning in PIANO_ROUNDS');
   const griegLayout = computeStaffLayout(
@@ -158,7 +166,7 @@ test('all memory pairs, composer portraits, and quiz/scene assets resolve to rea
   );
   assert.equal(griegLayout.beamGroups[0]?.noteIndices.length, 3);
 
-  assert.equal(Object.keys(COMPOSER_PRAISES).length, 12);
+  assert.equal(Object.keys(COMPOSER_PRAISES).length, 18);
   for (const praise of Object.values(COMPOSER_PRAISES)) {
     assertPublicFile(praise.portraitLocal);
   }

@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {
   ArrowLeft,
   Check,
+  ChevronLeft,
   ChevronRight,
   KeyRound,
   Sparkles,
@@ -54,6 +55,16 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
     }
   }, [answeredCount]);
 
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [currentIdx]);
+
   const question = QUIZ_QUESTIONS[currentIdx];
   const selectedIdx = answers[question.id];
   const isAnswered = selectedIdx !== undefined;
@@ -92,7 +103,7 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
         {/* Route Points Navigator */}
         <div
           aria-label="Точки маршрута"
-          className="custom-scroll mb-3 flex items-center gap-1.5 overflow-x-auto pb-1"
+          className="custom-scroll mb-2 flex items-center gap-1.5 overflow-x-auto pb-1"
         >
           {QUIZ_QUESTIONS.map((q, idx) => {
             const done = answers[q.id] !== undefined;
@@ -100,10 +111,11 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
             return (
               <button
                 key={q.id}
+                ref={active ? activeTabRef : undefined}
                 type="button"
                 onClick={() => setCurrentIdx(idx)}
                 aria-label={`Вопрос ${q.id}: ${q.title}`}
-                className={`flex h-9 min-w-[36px] shrink-0 items-center justify-center rounded-lg border text-xs font-medium tabular-nums transition ${
+                className={`flex h-9 min-w-[38px] shrink-0 items-center justify-center rounded-lg border px-1.5 text-xs font-medium tabular-nums transition ${
                   active
                     ? 'border-[#C9A86A] bg-[#C9A86A] text-[#0B101B]'
                     : done
@@ -115,6 +127,33 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
               </button>
             );
           })}
+        </div>
+
+        {/* Quick Prev / Next Sheet Controls */}
+        <div className="mb-3 flex items-center justify-between gap-2 text-xs">
+          <button
+            type="button"
+            disabled={currentIdx === 0}
+            onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#C9A86A]/25 bg-[#11192A]/75 px-2.5 text-[#C9A86A] transition hover:border-[#C9A86A]/60 disabled:opacity-35"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            Предыдущий
+          </button>
+          <span className="text-[11px] tracking-wider text-[#F3EDE2]/60 tabular-nums">
+            Лист {currentIdx + 1} из {QUIZ_QUESTIONS.length}
+          </span>
+          <button
+            type="button"
+            disabled={currentIdx >= QUIZ_QUESTIONS.length - 1}
+            onClick={() =>
+              setCurrentIdx((i) => Math.min(QUIZ_QUESTIONS.length - 1, i + 1))
+            }
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#C9A86A]/25 bg-[#11192A]/75 px-2.5 text-[#C9A86A] transition hover:border-[#C9A86A]/60 disabled:opacity-35"
+          >
+            Следующий
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         {/* Completion / Key Status Banner */}

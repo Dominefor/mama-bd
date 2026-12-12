@@ -83,7 +83,13 @@ export type ComposerKey =
   | 'debussy'
   | 'liszt'
   | 'schumann'
-  | 'vivaldi';
+  | 'vivaldi'
+  | 'glinka'
+  | 'rimsky'
+  | 'prokofiev'
+  | 'brahms'
+  | 'mendelssohn'
+  | 'strauss';
 
 export interface ComposerPraise {
   key: ComposerKey;
