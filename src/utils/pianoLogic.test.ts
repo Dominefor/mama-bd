@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   BLACK_KEYS,
   WHITE_KEYS,
+  buildOrderedDeck,
   checkMemoryPairMatch,
   computeStaffLayout,
   createEarQuizQuestion,
+  createEarQuizQuestionForRound,
   createShuffledMemoryDeck,
   createShuffledPuzzle,
   evaluatePianoHit,
@@ -17,6 +19,7 @@ import {
   isPuzzleSolved,
   pickKaleidoscopeNoteFreq,
   shouldShowAccidentalOnNote,
+  shuffleItems,
   swapPuzzleTiles,
 } from './pianoLogic';
 import fs from 'node:fs';
@@ -338,6 +341,40 @@ test('frost kaleidoscope computes dihedral symmetry points and pentatonic freque
   const lowFreq = pickKaleidoscopeNoteFreq(0, 0);
   const highFreq = pickKaleidoscopeNoteFreq(1, 0.99);
   assert.ok(lowFreq >= 300 && highFreq > lowFreq && highFreq <= 1100);
+});
+
+test('buildOrderedDeck preserves order when disabled, shuffles without losing elements when enabled, and targeted ear quiz builds 4 unique choices', () => {
+  const sequentialQuiz = buildOrderedDeck(QUIZ_QUESTIONS, false);
+  assert.deepEqual(
+    sequentialQuiz.map((q) => q.id),
+    QUIZ_QUESTIONS.map((q) => q.id)
+  );
+
+  const shuffledQuiz = buildOrderedDeck(QUIZ_QUESTIONS, true, () => 0.37);
+  assert.equal(shuffledQuiz.length, QUIZ_QUESTIONS.length);
+  assert.notDeepEqual(
+    shuffledQuiz.map((q) => q.id),
+    QUIZ_QUESTIONS.map((q) => q.id)
+  );
+  assert.equal(new Set(shuffledQuiz.map((q) => q.id)).size, QUIZ_QUESTIONS.length);
+
+  const shuffledMusic = shuffleItems(PIANO_ROUNDS, () => 0.41);
+  assert.equal(shuffledMusic.length, PIANO_ROUNDS.length);
+  assert.equal(new Set(shuffledMusic.map((r) => r.id)).size, PIANO_ROUNDS.length);
+
+  const target = shuffledMusic[0];
+  const targetedEar = createEarQuizQuestionForRound(
+    PIANO_ROUNDS,
+    target,
+    () => 0.25
+  );
+  assert.equal(targetedEar.round.id, target.id);
+  assert.equal(targetedEar.choices.length, 4);
+  assert.equal(new Set(targetedEar.choices.map((c) => c.id)).size, 4);
+  assert.equal(
+    targetedEar.choices.some((c) => c.id === target.id),
+    true
+  );
 });
 
 

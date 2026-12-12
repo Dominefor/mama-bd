@@ -134,6 +134,11 @@ export interface PosterPuzzleItem {
   fallbackImage: string;
 }
 
+export interface AppSettings {
+  shuffleQuiz: boolean;
+  shuffleMusic: boolean;
+}
+
 export interface AppProgress {
   introCleared: boolean;
   welcomeSeen: boolean;
@@ -147,4 +152,5 @@ export interface AppProgress {
   finaleEarlyUnlocked: boolean;
   curtainOpened: boolean;
   bravoCount: number;
+  settings: AppSettings;
 }

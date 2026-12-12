@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   canEnterFinale,
+  clearQuizAnswers,
   countEarnedKeys,
   createInitialProgress,
   getEarnedKeys,
@@ -97,4 +98,29 @@ test('save, load, and reset progress round-trips via storage', () => {
   assert.equal(cleared.introCleared, false);
   assert.equal(cleared.welcomeSeen, false);
   assert.equal(loadProgress(store).bravoCount, 0);
+});
+
+test('settings persist cleanly and clearQuizAnswers resets only quiz answers', () => {
+  const store = createMemoryStorage();
+  const p = createInitialProgress();
+  p.introCleared = true;
+  p.welcomeSeen = true;
+  p.quizAnswers = {1: 1, 2: 2, 5: 0};
+  p.musicBoxOpened = ['teacup'];
+  p.act3Completed.piano = true;
+  p.settings = {shuffleQuiz: true, shuffleMusic: true};
+  saveProgress(p, store);
+
+  const loaded = loadProgress(store);
+  assert.deepEqual(loaded.settings, {shuffleQuiz: true, shuffleMusic: true});
+
+  const resetQuizOnly = clearQuizAnswers(loaded);
+  assert.deepEqual(resetQuizOnly.quizAnswers, {});
+  assert.equal(isAct1Complete(resetQuizOnly), false);
+  assert.deepEqual(resetQuizOnly.musicBoxOpened, ['teacup']);
+  assert.equal(resetQuizOnly.act3Completed.piano, true);
+  assert.deepEqual(resetQuizOnly.settings, {
+    shuffleQuiz: true,
+    shuffleMusic: true,
+  });
 });

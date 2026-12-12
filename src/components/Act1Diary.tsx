@@ -1,31 +1,64 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
   KeyRound,
+  SlidersHorizontal,
   Sparkles,
   Trophy,
 } from 'lucide-react';
 import {QUIZ_QUESTIONS} from '../data/content';
 import {audioEngine} from '../utils/audioEngine';
+import {buildOrderedDeck} from '../utils/pianoLogic';
 import {ACT1_MIN_QUESTIONS_FOR_KEY} from '../utils/progress';
 import {SmartImage} from './SmartImage';
 
 interface Act1DiaryProps {
   answers: Record<number, number>;
+  shuffleQuiz: boolean;
+  shuffleNonce: number;
   onAnswer: (questionId: number, optionIndex: number) => void;
+  onOpenSettings: () => void;
   onBack: () => void;
 }
 
-export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
+export function Act1Diary({
+  answers,
+  shuffleQuiz,
+  shuffleNonce,
+  onAnswer,
+  onOpenSettings,
+  onBack,
+}: Act1DiaryProps) {
+  const orderedQuestions = useMemo(
+    () => buildOrderedDeck(QUIZ_QUESTIONS, shuffleQuiz),
+    [shuffleQuiz, shuffleNonce]
+  );
+
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+
   const [currentIdx, setCurrentIdx] = useState(() => {
-    const firstUnanswered = QUIZ_QUESTIONS.findIndex(
+    const firstUnanswered = orderedQuestions.findIndex(
       (q) => answers[q.id] === undefined
     );
     return firstUnanswered >= 0 ? firstUnanswered : 0;
   });
+
+  const didMountDeckRef = useRef(false);
+  useEffect(() => {
+    if (!didMountDeckRef.current) {
+      didMountDeckRef.current = true;
+      return;
+    }
+    const latestAnswers = answersRef.current;
+    const firstUnanswered = orderedQuestions.findIndex(
+      (q) => latestAnswers[q.id] === undefined
+    );
+    setCurrentIdx(firstUnanswered >= 0 ? firstUnanswered : 0);
+  }, [orderedQuestions]);
 
   const answeredCount = Object.keys(answers).length;
   const correctCount = QUIZ_QUESTIONS.filter(
@@ -63,9 +96,9 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
       inline: 'center',
       block: 'nearest',
     });
-  }, [currentIdx]);
+  }, [currentIdx, orderedQuestions]);
 
-  const question = QUIZ_QUESTIONS[currentIdx];
+  const question = orderedQuestions[currentIdx] ?? orderedQuestions[0];
   const selectedIdx = answers[question.id];
   const isAnswered = selectedIdx !== undefined;
 
@@ -81,20 +114,33 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
           <ArrowLeft className="h-4 w-4" />
           В фойе
         </button>
-        <div className="text-right">
-          <p className="text-[11px] tracking-[0.16em] text-[#C9A86A] uppercase">
-            Петербургский дневник
-          </p>
-          <p className="text-xs text-[#F3EDE2]/70 tabular-nums">
-            {isFullyDone ? (
-              <span className="inline-flex items-center gap-1 font-medium text-[#C9A86A]">
-                <Check className="h-3.5 w-3.5" />
-                Этап завершён · {QUIZ_QUESTIONS.length}/{QUIZ_QUESTIONS.length}
-              </span>
-            ) : (
-              `Ответов: ${answeredCount} / ${QUIZ_QUESTIONS.length}`
-            )}
-          </p>
+        <div className="flex items-center gap-2">
+          <div className="text-right">
+            <p className="text-[11px] tracking-[0.16em] text-[#C9A86A] uppercase">
+              Петербургский дневник
+            </p>
+            <p className="text-xs text-[#F3EDE2]/70 tabular-nums">
+              {isFullyDone ? (
+                <span className="inline-flex items-center gap-1 font-medium text-[#C9A86A]">
+                  <Check className="h-3.5 w-3.5" />
+                  Этап завершён · {QUIZ_QUESTIONS.length}/{QUIZ_QUESTIONS.length}
+                </span>
+              ) : (
+                <>
+                  Ответов: {answeredCount} / {QUIZ_QUESTIONS.length}
+                  {shuffleQuiz && ' · вперемешку'}
+                </>
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Настройки квиза"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C9A86A]/30 bg-[#121A2C]/80 text-[#C9A86A] transition hover:border-[#C9A86A] hover:bg-[#172136]"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
         </div>
       </div>
 
@@ -105,7 +151,7 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
           aria-label="Точки маршрута"
           className="custom-scroll mb-2 flex items-center gap-1.5 overflow-x-auto pb-1"
         >
-          {QUIZ_QUESTIONS.map((q, idx) => {
+          {orderedQuestions.map((q, idx) => {
             const done = answers[q.id] !== undefined;
             const active = idx === currentIdx;
             return (
@@ -141,13 +187,15 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
             Предыдущий
           </button>
           <span className="text-[11px] tracking-wider text-[#F3EDE2]/60 tabular-nums">
-            Лист {currentIdx + 1} из {QUIZ_QUESTIONS.length}
+            Лист {currentIdx + 1} из {orderedQuestions.length}
           </span>
           <button
             type="button"
-            disabled={currentIdx >= QUIZ_QUESTIONS.length - 1}
+            disabled={currentIdx >= orderedQuestions.length - 1}
             onClick={() =>
-              setCurrentIdx((i) => Math.min(QUIZ_QUESTIONS.length - 1, i + 1))
+              setCurrentIdx((i) =>
+                Math.min(orderedQuestions.length - 1, i + 1)
+              )
             }
             className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#C9A86A]/25 bg-[#11192A]/75 px-2.5 text-[#C9A86A] transition hover:border-[#C9A86A]/60 disabled:opacity-35"
           >
@@ -264,7 +312,7 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
               {question.fact}
             </p>
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#C9A86A]/15 pt-3">
-              {currentIdx < QUIZ_QUESTIONS.length - 1 ? (
+              {currentIdx < orderedQuestions.length - 1 ? (
                 <button
                   type="button"
                   onClick={() => setCurrentIdx((i) => i + 1)}
@@ -284,7 +332,7 @@ export function Act1Diary({answers, onAnswer, onBack}: Act1DiaryProps) {
                 </button>
               )}
               <span className="text-xs text-[#F3EDE2]/55 tabular-nums">
-                {currentIdx + 1} / {QUIZ_QUESTIONS.length}
+                {currentIdx + 1} / {orderedQuestions.length}
               </span>
             </div>
           </div>

@@ -1,9 +1,16 @@
-import type {AppProgress, KeyId} from '../types';
+import type {AppProgress, AppSettings, KeyId} from '../types';
 
 export const PROGRESS_STORAGE_KEY = 'marina_opus62_progress_v1';
 
 export const ACT1_MIN_QUESTIONS_FOR_KEY = 5;
 export const ACT2_TOTAL_HOTSPOTS = 5;
+
+export function createDefaultSettings(): AppSettings {
+  return {
+    shuffleQuiz: false,
+    shuffleMusic: false,
+  };
+}
 
 export function createInitialProgress(): AppProgress {
   return {
@@ -19,6 +26,7 @@ export function createInitialProgress(): AppProgress {
     finaleEarlyUnlocked: false,
     curtainOpened: false,
     bravoCount: 0,
+    settings: createDefaultSettings(),
   };
 }
 
@@ -52,6 +60,10 @@ export function loadProgress(storage?: Pick<Storage, 'getItem'>): AppProgress {
         typeof parsed.bravoCount === 'number' && parsed.bravoCount >= 0
           ? parsed.bravoCount
           : 0,
+      settings: {
+        shuffleQuiz: Boolean(parsed.settings?.shuffleQuiz),
+        shuffleMusic: Boolean(parsed.settings?.shuffleMusic),
+      },
     };
   } catch {
     return base;
@@ -83,6 +95,13 @@ export function resetProgress(
     // Ignore storage errors
   }
   return createInitialProgress();
+}
+
+export function clearQuizAnswers(progress: AppProgress): AppProgress {
+  return {
+    ...progress,
+    quizAnswers: {},
+  };
 }
 
 export function isAct1Complete(progress: AppProgress): boolean {

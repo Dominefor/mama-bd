@@ -1,4 +1,11 @@
-import {Check, ChevronRight, KeyRound, Lock, RotateCcw} from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  KeyRound,
+  Lock,
+  RotateCcw,
+  SlidersHorizontal,
+} from 'lucide-react';
 import {QUIZ_QUESTIONS} from '../data/content';
 import {getTimeOfDayGreeting} from '../data/notes';
 import type {AppProgress, ScreenId} from '../types';
@@ -16,6 +23,7 @@ interface MainFoyerProps {
   progress: AppProgress;
   onNavigate: (screen: ScreenId) => void;
   onEarlyUnlockFinale: () => void;
+  onOpenSettings: () => void;
   onReset: () => void;
 }
 
@@ -23,6 +31,7 @@ export function MainFoyer({
   progress,
   onNavigate,
   onEarlyUnlockFinale,
+  onOpenSettings,
   onReset,
 }: MainFoyerProps) {
   const keys = getEarnedKeys(progress);
@@ -242,13 +251,21 @@ export function MainFoyer({
       </div>
 
       {/* Discreet footer actions */}
-      <footer className="mt-6 flex items-center justify-between border-t border-[#C9A86A]/15 pt-4 text-xs text-[#F3EDE2]/45">
+      <footer className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#C9A86A]/15 pt-4 text-xs text-[#F3EDE2]/45">
         <button
           type="button"
           onClick={() => onNavigate('welcome')}
           className="inline-flex min-h-[44px] items-center px-1 text-xs text-[#C9A86A]/80 underline decoration-[#C9A86A]/35 underline-offset-4 transition hover:text-[#C9A86A]"
         >
           О подарке · Памятка
+        </button>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#C9A86A]/30 bg-[#121A2C]/80 px-3 text-xs font-medium text-[#C9A86A] transition hover:border-[#C9A86A] hover:bg-[#172136]"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Настройки
         </button>
         <button
           type="button"

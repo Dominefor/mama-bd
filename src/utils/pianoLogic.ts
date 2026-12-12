@@ -405,11 +405,47 @@ export function swapPuzzleTiles(
   return next;
 }
 
+// --- Ordering & Shuffle Helpers ---
+
+export function shuffleItems<T>(
+  items: readonly T[],
+  rng: () => number = Math.random
+): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function buildOrderedDeck<T>(
+  items: readonly T[],
+  shuffle: boolean,
+  rng: () => number = Math.random
+): T[] {
+  return shuffle ? shuffleItems(items, rng) : [...items];
+}
+
 // --- Ear Quiz Logic ---
 
 export interface EarQuizQuestion {
   round: PianoRound;
   choices: PianoRound[];
+}
+
+export function createEarQuizQuestionForRound(
+  rounds: PianoRound[],
+  target: PianoRound,
+  rng: () => number = Math.random
+): EarQuizQuestion {
+  const otherPool = rounds.filter((r) => r.id !== target.id);
+  const shuffledOthers = shuffleItems(otherPool, rng);
+  const choices = shuffleItems(
+    [target, ...shuffledOthers.slice(0, Math.min(3, shuffledOthers.length))],
+    rng
+  );
+  return {round: target, choices};
 }
 
 export function createEarQuizQuestion(
@@ -426,23 +462,7 @@ export function createEarQuizQuestion(
   const pool = unplayedPool.length > 0 ? unplayedPool : rounds;
   const target = pool[Math.floor(rng() * pool.length)];
 
-  const otherPool = rounds.filter((r) => r.id !== target.id);
-  const shuffledOthers = [...otherPool];
-  for (let i = shuffledOthers.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [shuffledOthers[i], shuffledOthers[j]] = [
-      shuffledOthers[j],
-      shuffledOthers[i],
-    ];
-  }
-
-  const choices = [target, ...shuffledOthers.slice(0, Math.min(3, shuffledOthers.length))];
-  for (let i = choices.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [choices[i], choices[j]] = [choices[j], choices[i]];
-  }
-
-  return {round: target, choices};
+  return createEarQuizQuestionForRound(rounds, target, rng);
 }
 
 // --- Frost Kaleidoscope Radial Symmetry & Pentatonic Helpers ---

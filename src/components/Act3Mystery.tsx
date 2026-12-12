@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {ArrowLeft, Check, KeyRound, Trophy} from 'lucide-react';
+import {ArrowLeft, Check, KeyRound, SlidersHorizontal, Trophy} from 'lucide-react';
 import type {Act3Tab, AppProgress} from '../types';
 import {audioEngine} from '../utils/audioEngine';
 import {isAct3Complete} from '../utils/progress';
@@ -11,13 +11,17 @@ import {PosterPuzzleGame} from './games/PosterPuzzleGame';
 
 interface Act3MysteryProps {
   progress: AppProgress;
+  shuffleNonce: number;
   onCompleteGame: (game: 'memory' | 'piano' | 'puzzle') => void;
+  onOpenSettings: () => void;
   onBack: () => void;
 }
 
 export function Act3Mystery({
   progress,
+  shuffleNonce,
   onCompleteGame,
+  onOpenSettings,
   onBack,
 }: Act3MysteryProps) {
   const [activeTab, setActiveTab] = useState<Act3Tab>('memory');
@@ -69,20 +73,30 @@ export function Act3Mystery({
           <ArrowLeft className="h-4 w-4" />
           В фойе
         </button>
-        <div className="text-right">
-          <p className="text-[11px] tracking-[0.16em] text-[#C9A86A] uppercase">
-            Творческая мастерская
-          </p>
-          <p className="text-xs text-[#F3EDE2]/70 tabular-nums">
-            {hasKey ? (
-              <span className="inline-flex items-center gap-1 font-medium text-[#C9A86A]">
-                <Check className="h-3.5 w-3.5" />
-                Этап завершён · 3/3
-              </span>
-            ) : (
-              `Для ключа: ${doneCount} / 3`
-            )}
-          </p>
+        <div className="flex items-center gap-2">
+          <div className="text-right">
+            <p className="text-[11px] tracking-[0.16em] text-[#C9A86A] uppercase">
+              Творческая мастерская
+            </p>
+            <p className="text-xs text-[#F3EDE2]/70 tabular-nums">
+              {hasKey ? (
+                <span className="inline-flex items-center gap-1 font-medium text-[#C9A86A]">
+                  <Check className="h-3.5 w-3.5" />
+                  Этап завершён · 3/3
+                </span>
+              ) : (
+                `Для ключа: ${doneCount} / 3`
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Настройки музыки и квиза"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#C9A86A]/30 bg-[#121A2C]/80 text-[#C9A86A] transition hover:border-[#C9A86A] hover:bg-[#172136]"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
         </div>
       </div>
 
@@ -135,10 +149,17 @@ export function Act3Mystery({
         {activeTab === 'piano' && (
           <PianoSheetGame
             completed={progress.act3Completed.piano}
+            shuffleMusic={progress.settings.shuffleMusic}
+            shuffleNonce={shuffleNonce}
             onComplete={() => onCompleteGame('piano')}
           />
         )}
-        {activeTab === 'ear' && <EarQuizGame />}
+        {activeTab === 'ear' && (
+          <EarQuizGame
+            shuffleMusic={progress.settings.shuffleMusic}
+            shuffleNonce={shuffleNonce}
+          />
+        )}
         {activeTab === 'puzzle' && (
           <PosterPuzzleGame
             completed={progress.act3Completed.puzzle}

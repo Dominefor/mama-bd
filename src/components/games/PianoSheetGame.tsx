@@ -17,6 +17,7 @@ import {resolveAssetUrl} from '../../utils/mediaRegistry';
 import {
   BLACK_KEYS,
   WHITE_KEYS,
+  buildOrderedDeck,
   computeStaffLayout,
   evaluatePianoHit,
   formatRussianNoteHint,
@@ -31,6 +32,8 @@ import {
 
 interface PianoSheetGameProps {
   completed: boolean;
+  shuffleMusic: boolean;
+  shuffleNonce: number;
   onComplete: () => void;
 }
 
@@ -41,11 +44,21 @@ interface FlyingNoteEffect {
   matched: boolean;
 }
 
-export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
+export function PianoSheetGame({
+  completed,
+  shuffleMusic,
+  shuffleNonce,
+  onComplete,
+}: PianoSheetGameProps) {
+  const orderedRounds = useMemo(
+    () => buildOrderedDeck(PIANO_ROUNDS, shuffleMusic),
+    [shuffleMusic, shuffleNonce]
+  );
+
   const [roundIdx, setRoundIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
-  const [roundsDone, setRoundsDone] = useState<boolean[]>(() =>
-    PIANO_ROUNDS.map(() => completed)
+  const [doneRoundIds, setDoneRoundIds] = useState<Set<string>>(() =>
+    completed ? new Set(PIANO_ROUNDS.map((r) => r.id)) : new Set<string>()
   );
   const [showNoteHints, setShowNoteHints] = useState(false);
   const [activeKey, setActiveKey] = useState<NoteName | null>(null);
@@ -62,8 +75,10 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
   const replayTimersRef = useRef<number[]>([]);
   const lastPointerRef = useRef<number>(0);
   const flyCounterRef = useRef<number>(0);
+  const activeCardRef = useRef<HTMLButtonElement | null>(null);
+  const didMountDeckRef = useRef(false);
 
-  const doneRoundsCount = roundsDone.filter(Boolean).length;
+  const doneRoundsCount = doneRoundIds.size;
 
   useEffect(() => {
     if (doneRoundsCount >= 3 && !completed) {
@@ -79,6 +94,31 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
   };
 
   useEffect(() => {
+    if (!didMountDeckRef.current) {
+      didMountDeckRef.current = true;
+      return;
+    }
+    clearReplayTimers();
+    setIsReplaying(false);
+    setReplayStepIdx(null);
+    setActiveKey(null);
+    setRoundIdx(0);
+    setStepIdx(0);
+    setWrongKey(null);
+    setFlyingNotes([]);
+    setShowComposerOvation(false);
+    setPortraitFailed(false);
+  }, [orderedRounds]);
+
+  useEffect(() => {
+    activeCardRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }, [roundIdx, orderedRounds]);
+
+  useEffect(() => {
     return () => {
       if (activeTimerRef.current !== null) {
         window.clearTimeout(activeTimerRef.current);
@@ -90,7 +130,7 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
     };
   }, []);
 
-  const round = PIANO_ROUNDS[roundIdx];
+  const round = orderedRounds[roundIdx] ?? orderedRounds[0];
   const praise = COMPOSER_PRAISES[round.composerKey];
   const isRoundFinished = stepIdx >= round.sequence.length;
 
@@ -232,10 +272,10 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
       spawnFlyingNote(playheadX, playedY, true);
 
       if (result.completed) {
-        setRoundsDone((prev) => {
-          if (prev[roundIdx]) return prev;
-          const next = [...prev];
-          next[roundIdx] = true;
+        setDoneRoundIds((prev) => {
+          if (prev.has(round.id)) return prev;
+          const next = new Set(prev);
+          next.add(round.id);
           return next;
         });
 
@@ -287,8 +327,9 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
             {round.composer} — {round.piece}
           </p>
           <p className="mt-0.5 text-[11px] text-[#C9A86A]/85 tabular-nums">
-            Сыграно пьес: {doneRoundsCount} из {PIANO_ROUNDS.length}
+            Сыграно пьес: {doneRoundsCount} из {orderedRounds.length}
             {!completed && ' · для ключа достаточно 3'}
+            {shuffleMusic && ' · вперемешку'}
           </p>
         </div>
         <button
@@ -310,15 +351,16 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
         </button>
       </div>
 
-      {/* Scrollable 10-Piece Classical Repertoire Selector */}
+      {/* Scrollable Classical Repertoire Selector */}
       <div
         role="region"
         aria-label="Выбор музыкального произведения"
         className="custom-scroll flex gap-2 overflow-x-auto pb-1.5"
       >
-        {PIANO_ROUNDS.map((r, idx) => (
+        {orderedRounds.map((r, idx) => (
           <button
             key={r.id}
+            ref={idx === roundIdx ? activeCardRef : undefined}
             type="button"
             onClick={() => handleSelectRound(idx)}
             className={`flex min-h-[52px] w-[164px] shrink-0 flex-col justify-center rounded-xl border px-2.5 py-1.5 text-left transition ${
@@ -331,7 +373,7 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
               <span className="truncate font-medium">
                 {idx + 1}. {r.composer}
               </span>
-              {roundsDone[idx] && (
+              {doneRoundIds.has(r.id) && (
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#C9A86A]" />
               )}
             </span>
@@ -907,7 +949,7 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
               <Award className="h-3.5 w-3.5 text-[#C9A86A]" />
               Портрет
             </button>
-            {roundIdx < PIANO_ROUNDS.length - 1 ? (
+            {roundIdx < orderedRounds.length - 1 ? (
               <button
                 type="button"
                 onClick={() => handleSelectRound(roundIdx + 1)}
@@ -990,7 +1032,7 @@ export function PianoSheetGame({completed, onComplete}: PianoSheetGameProps) {
                 <Play className="h-3.5 w-3.5" />
                 Ещё раз
               </button>
-              {roundIdx < PIANO_ROUNDS.length - 1 ? (
+              {roundIdx < orderedRounds.length - 1 ? (
                 <button
                   type="button"
                   onClick={() => handleSelectRound(roundIdx + 1)}

@@ -8,6 +8,7 @@ import {FrostIntro} from './components/FrostIntro';
 import {MainFoyer} from './components/MainFoyer';
 import {MiniPlayer} from './components/MiniPlayer';
 import {PreloadCurtain} from './components/PreloadCurtain';
+import {SettingsModal} from './components/SettingsModal';
 import {SnowCanvas} from './components/SnowCanvas';
 import {VaultTool} from './components/VaultTool';
 import {WarmNoteModal} from './components/WarmNoteModal';
@@ -18,9 +19,10 @@ import {
   loadPersistedNoteDeck,
   savePersistedNoteDeck,
 } from './data/notes';
-import type {AppProgress, ScreenId} from './types';
+import type {AppProgress, AppSettings, ScreenId} from './types';
 import {audioEngine, type PlayerSnapshot} from './utils/audioEngine';
 import {
+  clearQuizAnswers,
   loadProgress,
   resetProgress,
   saveProgress,
@@ -79,6 +81,8 @@ export default function App() {
     initialNoteDeck.lastNoteIdx
   );
   const [noteKey, setNoteKey] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [shuffleNonce, setShuffleNonce] = useState(0);
   const [player, setPlayer] = useState<PlayerSnapshot>(() =>
     audioEngine.getSnapshot()
   );
@@ -192,7 +196,27 @@ export default function App() {
     audioEngine.pauseTrack();
     const fresh = resetProgress();
     setProgress(fresh);
+    setShuffleNonce((n) => n + 1);
     setScreen('intro');
+  }, []);
+
+  const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
+    setProgress((prev) => ({
+      ...prev,
+      settings: {...prev.settings, ...patch},
+    }));
+    if (patch.shuffleQuiz || patch.shuffleMusic) {
+      setShuffleNonce((n) => n + 1);
+    }
+  }, []);
+
+  const handleReshuffleNow = useCallback(() => {
+    setShuffleNonce((n) => n + 1);
+  }, []);
+
+  const handleResetQuizAnswers = useCallback(() => {
+    setProgress((prev) => clearQuizAnswers(prev));
+    setShuffleNonce((n) => n + 1);
   }, []);
 
   const handleExitVault = useCallback(() => {
@@ -340,6 +364,7 @@ export default function App() {
                 progress={progress}
                 onNavigate={setScreen}
                 onEarlyUnlockFinale={handleEarlyUnlockFinale}
+                onOpenSettings={() => setSettingsOpen(true)}
                 onReset={handleReset}
               />
             )}
@@ -347,7 +372,10 @@ export default function App() {
             {screen === 'act1' && (
               <Act1Diary
                 answers={progress.quizAnswers}
+                shuffleQuiz={progress.settings.shuffleQuiz}
+                shuffleNonce={shuffleNonce}
                 onAnswer={handleQuizAnswer}
+                onOpenSettings={() => setSettingsOpen(true)}
                 onBack={() => setScreen('foyer')}
               />
             )}
@@ -364,7 +392,9 @@ export default function App() {
             {screen === 'act3' && (
               <Act3Mystery
                 progress={progress}
+                shuffleNonce={shuffleNonce}
                 onCompleteGame={handleCompleteAct3Game}
+                onOpenSettings={() => setSettingsOpen(true)}
                 onBack={() => setScreen('foyer')}
               />
             )}
@@ -398,6 +428,16 @@ export default function App() {
               totalNotes={WARM_NOTES.length}
               onDrawNext={drawNoteAndUnfold}
               onClose={() => setNoteModalOpen(false)}
+            />
+
+            <SettingsModal
+              open={settingsOpen}
+              settings={progress.settings}
+              answeredQuizCount={Object.keys(progress.quizAnswers).length}
+              onUpdateSettings={handleUpdateSettings}
+              onReshuffleNow={handleReshuffleNow}
+              onResetQuizAnswers={handleResetQuizAnswers}
+              onClose={() => setSettingsOpen(false)}
             />
           </>
         )}

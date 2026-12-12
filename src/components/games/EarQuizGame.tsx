@@ -13,17 +13,26 @@ import type {PianoRound} from '../../types';
 import {audioEngine} from '../../utils/audioEngine';
 import {resolveAssetUrl} from '../../utils/mediaRegistry';
 import {
-  createEarQuizQuestion,
+  buildOrderedDeck,
+  createEarQuizQuestionForRound,
   getDurationMs,
   type EarQuizQuestion,
 } from '../../utils/pianoLogic';
 
 const SNIPPET_NOTE_LIMIT = 12;
 
-export function EarQuizGame() {
-  const [recentIds, setRecentIds] = useState<string[]>([]);
+interface EarQuizGameProps {
+  shuffleMusic: boolean;
+  shuffleNonce: number;
+}
+
+export function EarQuizGame({shuffleMusic, shuffleNonce}: EarQuizGameProps) {
+  const [deck, setDeck] = useState<PianoRound[]>(() =>
+    buildOrderedDeck(PIANO_ROUNDS, shuffleMusic)
+  );
+  const [deckCursor, setDeckCursor] = useState(0);
   const [question, setQuestion] = useState<EarQuizQuestion>(() =>
-    createEarQuizQuestion(PIANO_ROUNDS, [])
+    createEarQuizQuestionForRound(PIANO_ROUNDS, deck[0])
   );
   const [selectedRoundId, setSelectedRoundId] = useState<string | null>(null);
   const [score, setScore] = useState(0);
@@ -33,6 +42,7 @@ export function EarQuizGame() {
   const [portraitFailed, setPortraitFailed] = useState(false);
 
   const timersRef = useRef<number[]>([]);
+  const didMountDeckRef = useRef(false);
 
   const snippetNotes = useMemo(
     () => question.round.sequence.slice(0, SNIPPET_NOTE_LIMIT),
@@ -51,6 +61,20 @@ export function EarQuizGame() {
     setIsPlaying(false);
     setSnippetStep(0);
   }, [clearPlaybackTimers]);
+
+  useEffect(() => {
+    if (!didMountDeckRef.current) {
+      didMountDeckRef.current = true;
+      return;
+    }
+    stopSnippet();
+    const nextDeck = buildOrderedDeck(PIANO_ROUNDS, shuffleMusic);
+    setDeck(nextDeck);
+    setDeckCursor(0);
+    setQuestion(createEarQuizQuestionForRound(PIANO_ROUNDS, nextDeck[0]));
+    setSelectedRoundId(null);
+    setPortraitFailed(false);
+  }, [shuffleMusic, shuffleNonce, stopSnippet]);
 
   const playSnippet = useCallback(
     (round: PianoRound) => {
@@ -111,11 +135,23 @@ export function EarQuizGame() {
 
   const handleNextQuestion = () => {
     stopSnippet();
-    const updatedRecent = [...recentIds, question.round.id].slice(
-      -Math.min(35, PIANO_ROUNDS.length - 1)
+    const nextCursor = deckCursor + 1;
+    let targetDeck = deck;
+    let resolvedCursor = nextCursor;
+
+    if (nextCursor >= deck.length) {
+      targetDeck = buildOrderedDeck(PIANO_ROUNDS, shuffleMusic);
+      if (targetDeck.length > 1 && targetDeck[0].id === question.round.id) {
+        targetDeck = [targetDeck[1], targetDeck[0], ...targetDeck.slice(2)];
+      }
+      setDeck(targetDeck);
+      resolvedCursor = 0;
+    }
+
+    setDeckCursor(resolvedCursor);
+    setQuestion(
+      createEarQuizQuestionForRound(PIANO_ROUNDS, targetDeck[resolvedCursor])
     );
-    setRecentIds(updatedRecent);
-    setQuestion(createEarQuizQuestion(PIANO_ROUNDS, updatedRecent));
     setSelectedRoundId(null);
     setPortraitFailed(false);
   };
@@ -136,8 +172,9 @@ export function EarQuizGame() {
           <h3 className="font-serif-display text-xl font-semibold text-[#F3EDE2]">
             Угадай пьесу на слух
           </h3>
-          <p className="text-xs text-[#F3EDE2]/65">
-            Репертуар из {PIANO_ROUNDS.length} любимых тем рояля
+          <p className="text-xs text-[#F3EDE2]/65 tabular-nums">
+            Мелодия {deckCursor + 1} из {deck.length}
+            {shuffleMusic && ' · вперемешку'}
           </p>
         </div>
         <div className="rounded-xl border border-[#C9A86A]/35 bg-[#121A2C] px-3 py-1.5 text-right tabular-nums">
